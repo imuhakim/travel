@@ -11,23 +11,25 @@
 <meta property="og:title" content="JalanBersama — Rancang trip DIY & kira kos bersama">
 <meta property="og:description" content="Itinerari harian, e-tiket, kos dalam RM dan bahagi belanja kumpulan dalam satu app. Percuma.">
 <meta property="og:image" content="https://jalanbersama.jagung.my/app/icons/icon-512.png">
-<meta name="theme-color" content="#0B7A6E">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232BC4A9'/%3E%3Cstop offset='1' stop-color='%230B6E64'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M16 32h32M36 20l12 12-12 12' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#1B1A1F">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23F2D16B'/%3E%3Cstop offset='1' stop-color='%23D9A93A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M16 32h32M36 20l12 12-12 12' stroke='%231B1A1F' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="app/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Poppins:wght@300;400;500;600;700&display=swap">
 <style>
 :root{
   color-scheme:light dark;
-  --bg:#f7f6f3;--surface:#fff;--sunk:#efede8;--ink:#0e0e0c;--text:#1a1a18;--muted:#5f5e5a;--faint:#8f8d87;--hair:#e3e1db;
-  --accent:#0b7a6e;--accent-2:#2bc4a9;--accent-soft:#dcefeb;--ok:#1f7a4d;--sched:#2f5fb3;--amber:#b26a00;--amber-soft:#fbecd2;--placeholder:#b26a00;
-  --shadow:0 1px 1px rgba(14,14,12,.04),0 12px 32px -12px rgba(14,14,12,.12),0 40px 80px -40px rgba(14,14,12,.18);
-  --f:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bg:#F3EEE5;--surface:#FFFDF8;--sunk:#ECE5D8;--ink:#1D1B19;--text:#2A2723;--muted:#6E6656;--faint:#958C7B;--hair:#E3D9C8;
+  --accent:#A61E2B;--accent-2:#C73A45;--accent-soft:#F7E2DF;--ok:#2F7A4A;--sched:#2F5FD0;--amber:#A86A00;--amber-soft:#FBEBCB;--placeholder:#A86A00;
+  --gold:#E9C24B;--gold-ink:#2A2108;--night:#1B1A1F;--night-2:#26242B;--cream-on-night:#F5EFE3;
+  --shadow:0 1px 1px rgba(40,30,10,.05),0 12px 32px -12px rgba(40,30,10,.16),0 40px 80px -40px rgba(40,30,10,.22);
+  --f:"Poppins",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --fd:"Cinzel",Georgia,"Times New Roman",serif;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#0d0d0c;--surface:#161614;--sunk:#1c1c1a;--ink:#f2f1ed;--text:#ecebe6;--muted:#a3a19b;--faint:#7d7b76;--hair:#2a2926;
-  --accent:#3fd0b6;--accent-2:#7ee6d3;--accent-soft:#12302b;--ok:#5cc28e;--sched:#7ea6ef;--amber:#ffb340;--amber-soft:#3a2b17;--placeholder:#ffb340;
+  --bg:#121115;--surface:#1C1A20;--sunk:#18171B;--ink:#F3EEE4;--text:#E9E3D8;--muted:#ABA395;--faint:#857E72;--hair:#34313B;
+  --accent:#E0606A;--accent-2:#F08A92;--accent-soft:#3A1E22;--ok:#6CC48E;--sched:#8EAEF5;--amber:#F2B451;--amber-soft:#3A2B17;--placeholder:#F2B451;
   --shadow:0 1px 1px rgba(0,0,0,.4),0 30px 60px -30px rgba(0,0,0,.7);
 }}
 *{box-sizing:border-box}
@@ -37,6 +39,7 @@ a{color:inherit}
 img,svg{max-width:100%}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
 h1,h2,h3{color:var(--ink);font-weight:600;letter-spacing:-.03em;line-height:1.08;margin:0;text-wrap:balance}
+h1,h2{font-family:var(--fd);font-weight:700;letter-spacing:.01em;line-height:1.1}
 h2{font-size:clamp(30px,4.6vw,48px)}
 h3{font-size:19px;letter-spacing:-.015em;line-height:1.25}
 p{margin:0}
@@ -49,9 +52,15 @@ section.alt{background:var(--sunk)}
 .eyebrow::before{content:"";width:22px;height:1px;background:var(--accent)}
 .lead{font-size:clamp(17px,1.9vw,19px);color:var(--muted);max-width:640px}
 .sec-h{display:flex;flex-direction:column;gap:14px;margin-bottom:clamp(32px,5vw,56px)}
+.card{transition:transform .2s,box-shadow .2s}
+.feat:hover,.pain:hover,.step:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;padding:0 24px;border-radius:999px;font-weight:600;font-size:16px;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s}
-.btn.pri{background:var(--ink);color:var(--bg)}
-.btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 24px -10px rgba(14,14,12,.45)}
+.btn.pri{background:var(--accent);color:#fff;box-shadow:0 8px 22px -10px rgba(166,30,43,.6)}
+.btn.gold{background:var(--gold);color:var(--gold-ink)}
+.btn.gold:hover{transform:translateY(-1px);box-shadow:0 10px 24px -10px rgba(233,194,75,.7)}
+.btn.ghostd{background:rgba(255,255,255,.06);color:var(--cream-on-night);border-color:rgba(255,255,255,.22)}
+.btn.ghostd:hover{border-color:var(--gold)}
+.btn.pri:hover{transform:translateY(-1px);box-shadow:0 12px 26px -10px rgba(166,30,43,.7)}
 .btn.sec{background:var(--surface);color:var(--ink);border-color:var(--hair)}
 .btn.sec:hover{border-color:var(--faint)}
 .btn.sm{height:40px;padding:0 16px;font-size:14.5px}
@@ -60,35 +69,84 @@ section.alt{background:var(--sunk)}
 .ok-dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
 
 /* announce + header */
-.announce{background:var(--ink);color:var(--bg);font-size:13.5px;text-align:center;padding:9px 16px}
+.announce{background:#121115;color:var(--gold);font-size:13.5px;text-align:center;padding:9px 16px;letter-spacing:.01em}
+.announce a{color:var(--cream-on-night)}
 .announce a{font-weight:600;text-underline-offset:3px}
-header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--hair)}
+header{position:sticky;top:0;z-index:50;background:var(--night);box-shadow:0 2px 14px rgba(0,0,0,.2)}
 .nav{display:flex;align-items:center;gap:20px;height:64px}
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:18px;color:var(--ink);letter-spacing:-.02em}
-.mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--accent-2),var(--accent));display:grid;place-items:center;color:#fff;flex:none}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--fd);font-weight:700;font-size:19px;color:var(--ink);letter-spacing:.06em}
+header .logo{color:var(--cream-on-night)}
+.mark{width:32px;height:32px;border-radius:10px;background:var(--gold);display:grid;place-items:center;color:var(--gold-ink);flex:none}
 .links{display:flex;gap:24px;margin-left:12px}
-.links a{text-decoration:none;color:var(--muted);font-size:15px;font-weight:500}
-.links a:hover{color:var(--ink)}
+.links a{text-decoration:none;color:rgba(245,239,227,.7);font-size:15px;font-weight:500}
+.links a:hover{color:var(--gold)}
 .nav .sp{flex:1}
-.login{text-decoration:none;font-weight:500;font-size:15px;color:var(--muted)}
-.menu-btn{display:none;width:42px;height:42px;border-radius:12px;border:1px solid var(--hair);background:var(--surface);color:var(--ink);cursor:pointer}
+.login{text-decoration:none;font-weight:500;font-size:15px;color:rgba(245,239,227,.75)}
+header .btn.pri{background:var(--gold);color:var(--gold-ink);box-shadow:none}
+.menu-btn{display:none;width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:transparent;color:var(--cream-on-night);cursor:pointer}
 .mnav{display:none}
 @media (max-width:860px){.links,.login{display:none}.menu-btn{display:grid;place-items:center}.nav .btn.pri{display:none}
   .mnav:not([hidden]){display:flex;flex-direction:column;gap:4px;padding:8px 0 16px}
-  .mnav a{padding:12px 4px;text-decoration:none;font-weight:500;border-bottom:1px solid var(--hair)}
+  .mnav a{padding:12px 4px;text-decoration:none;font-weight:500;border-bottom:1px solid rgba(255,255,255,.1);color:var(--cream-on-night)}
   .mnav .btn{margin-top:12px}}
 
 /* hero */
-.hero{padding-block:clamp(48px,8vw,96px) clamp(56px,8vw,96px);overflow:hidden}
+.hero{padding-block:clamp(48px,8vw,96px) clamp(56px,8vw,104px);overflow:hidden;background:radial-gradient(70% 60% at 85% 20%,rgba(166,30,43,.35),transparent 60%),radial-gradient(50% 50% at 10% 90%,rgba(233,194,75,.14),transparent 60%),var(--night);color:var(--cream-on-night)}
+.hero h1{color:#fff}
+.hero .lead{color:rgba(245,239,227,.78)}
+.hero .eyebrow{color:var(--gold)}
+.hero .eyebrow::before{background:var(--gold)}
+.hero .fine{color:rgba(245,239,227,.55)}
+.hero .rot{color:rgba(245,239,227,.7)}
+.hero .rot b{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:var(--gold)}
 .hero-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(32px,5vw,64px);align-items:center}
 @media (max-width:960px){.hero-grid{grid-template-columns:1fr}}
-.hero h1{font-size:clamp(38px,6.2vw,66px);margin:18px 0 20px}
-.hero h1 .q{display:block;color:var(--accent)}
+.hero h1{font-size:clamp(34px,5.4vw,60px);margin:18px 0 20px}
+.hero h1 .q{display:block;color:var(--gold);font-family:var(--f);font-weight:600;font-size:.62em;letter-spacing:-.01em;margin-top:12px;line-height:1.25}
 .rot{display:inline-flex;align-items:center;gap:8px;margin-top:22px;font-size:15px;color:var(--muted)}
 .rot b{display:inline-block;min-width:11ch;color:var(--ink);background:var(--surface);border:1px solid var(--hair);border-radius:999px;padding:3px 12px;font-weight:600;transition:opacity .25s}
 .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
 .fine{margin-top:16px;font-size:14px;color:var(--faint)}
 
+/* telefon: muka depan app */
+.phone{justify-self:center;width:min(340px,100%);background:#0E0D11;border-radius:42px;padding:10px;box-shadow:0 40px 80px -30px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.08) inset;transform:rotate(-1.5deg)}
+.scr{border-radius:33px;overflow:hidden;background:#F3EEE5;color:#1D1B19;font-size:12px}
+.p-top{background:#1B1A1F;display:flex;align-items:center;gap:8px;padding:12px 12px 10px}
+.p-top .mk{width:24px;height:24px;border-radius:7px;background:var(--gold)}
+.p-top .tb{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:4px 8px;line-height:1.15}
+.p-top .tb b{display:block;font-family:var(--fd);color:#F5EFE3;font-size:11px;letter-spacing:.05em}
+.p-top .tb small{color:var(--gold);font-size:9.5px}
+.p-top .ai{background:linear-gradient(120deg,#8E1824,#B92A35 55%,#D9A93A);color:#fff;border-radius:99px;padding:4px 9px;font-weight:700;font-size:10px}
+.p-cover{position:relative;margin:10px;border-radius:18px;overflow:hidden;color:#fff;text-align:center;padding:52px 12px 14px;background:linear-gradient(180deg,#2B3A55 0%,#5A4A6A 38%,#B86A5A 62%,#1B1A1F 100%)}
+.p-cover svg.mt{position:absolute;left:0;right:0;bottom:34%;width:100%;height:auto;opacity:.9}
+.p-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,17,21,.35),rgba(18,17,21,.1) 35%,rgba(18,17,21,.85) 75%,rgba(18,17,21,.95))}
+.p-cover > *{position:relative;z-index:1}
+.p-bar{position:absolute!important;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;text-align:left}
+.p-bar b{font-family:var(--fd);font-size:10.5px;letter-spacing:.12em}
+.p-bar small{display:block;font-size:8.5px;opacity:.8}
+.pill-g{background:var(--gold);color:var(--gold-ink);border-radius:99px;padding:3px 8px;font-weight:800;font-size:9px}
+.p-eye{font-size:7.5px;letter-spacing:.32em;opacity:.9}
+.p-h{font-family:var(--fd);font-size:34px;font-weight:700;letter-spacing:.05em;line-height:1;margin:6px 0 8px}
+.p-band{display:inline-block;background:var(--gold);color:var(--gold-ink);font-family:var(--fd);font-weight:700;letter-spacing:.18em;font-size:9.5px;padding:4px 12px;border-radius:6px}
+.p-dur{font-family:var(--fd);letter-spacing:.12em;font-size:13px;margin:8px 0 2px}
+.p-pl{font-size:7.5px;letter-spacing:.18em;opacity:.85}
+.p-cnt{display:flex;gap:5px;justify-content:center;margin-top:9px}
+.p-cnt span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:3px 7px;font-size:8px}
+.p-cnt b{display:block;font-size:12px}
+.p-foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px;text-align:left;font-size:8px}
+.p-foot b{display:block;font-family:var(--fd);font-size:11px;letter-spacing:.1em}
+.p-days{display:flex;gap:6px;padding:2px 10px 10px;overflow:hidden}
+.p-days div{flex:none;width:48px;background:#FFFDF8;border:1px solid #E3D9C8;border-radius:11px;text-align:center;padding:5px 0 6px;box-shadow:0 2px 0 #A61E2B;line-height:1.15}
+.p-days div small{display:block;font-size:8px;color:#6E6656}
+.p-days div b{font-size:15px}
+.p-days div.on{background:#A61E2B;border-color:#A61E2B;color:#fff;box-shadow:0 2px 0 #6E1019}
+.p-days div.on small{color:rgba(255,255,255,.85)}
+.p-nav{background:#1B1A1F;display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px 10px;color:rgba(245,239,227,.55);font-size:7.5px;text-align:center}
+.p-nav span{position:relative;padding-bottom:4px}
+.p-nav span.on{color:#F5EFE3}
+.p-nav span.on::after{content:"";position:absolute;bottom:-2px;left:50%;width:16px;height:2px;margin-left:-8px;background:var(--gold);border-radius:2px}
+.p-nav i{display:block;width:12px;height:12px;margin:0 auto 3px;border:1.5px solid currentColor;border-radius:4px}
+.p-nav span.on i{border-color:var(--gold)}
 /* app window mock */
 .win{background:var(--surface);border:1px solid var(--hair);border-radius:20px;box-shadow:var(--shadow);overflow:hidden;min-width:0}
 .win-bar{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--hair);background:var(--sunk)}
@@ -151,7 +209,7 @@ header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 8
 @media (max-width:960px){.split{grid-template-columns:1fr}}
 .checks{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:12px}
 .checks li{display:grid;grid-template-columns:22px 1fr;gap:10px;font-size:16px}
-.checks li::before{content:"";width:20px;height:20px;border-radius:50%;margin-top:2px;background:var(--accent-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b7a6e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center/12px no-repeat}
+.checks li::before{content:"";width:20px;height:20px;border-radius:50%;margin-top:2px;background:var(--accent-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A61E2B' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center/12px no-repeat}
 .specs{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .honest{margin-top:20px;font-size:14.5px;color:var(--muted);border-left:3px solid var(--amber);padding:4px 0 4px 14px}
 .sheet-m{background:var(--surface);border:1px solid var(--hair);border-radius:20px;box-shadow:var(--shadow);padding:18px;display:grid;gap:12px;font-size:14px}
@@ -171,7 +229,7 @@ header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 8
 @media (max-width:960px){.steps{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:640px){.steps{grid-template-columns:1fr}}
 .step{padding:22px;display:flex;flex-direction:column;gap:10px}
-.step .n{font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.08em}
+.step .n{font-family:var(--fd);font-size:20px;font-weight:700;color:var(--accent);letter-spacing:.06em}
 .step p{color:var(--muted);font-size:15px}
 .mini{margin-top:auto;border:1px solid var(--hair);border-radius:12px;background:var(--bg);padding:10px;font-size:12.5px;display:grid;gap:6px}
 .mini .r{display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -196,7 +254,7 @@ header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 8
 /* price */
 .price-wrap{display:flex;justify-content:center}
 .price{max-width:460px;width:100%;padding:32px;box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--accent) 40%,var(--hair));position:relative}
-.badge{position:absolute;top:-13px;left:28px;background:var(--accent);color:#fff;font-size:12.5px;font-weight:600;border-radius:999px;padding:4px 12px}
+.badge{position:absolute;top:-13px;left:28px;background:var(--gold);color:var(--gold-ink);font-size:12.5px;font-weight:600;border-radius:999px;padding:4px 12px}
 .price .amt{font-size:56px;font-weight:600;letter-spacing:-.04em;color:var(--ink);line-height:1;margin:14px 0 6px}
 .price .amt small{font-size:18px;color:var(--muted);font-weight:500;letter-spacing:0}
 .price .checks{margin:22px 0 26px}
@@ -212,8 +270,27 @@ header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 8
 .faq details p{padding:0 0 18px;color:var(--muted)}
 
 /* final + footer */
-.final{text-align:center}
-.final h2{font-size:clamp(36px,6vw,64px)}
+/* ciri baharu */
+.newx{background:var(--night);color:var(--cream-on-night)}
+.newx h2,.newx h3{color:#fff}
+.newx .eyebrow{color:var(--gold)}.newx .eyebrow::before{background:var(--gold)}
+.newx .lead{color:rgba(245,239,227,.72)}
+.nx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:960px){.nx-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:640px){.nx-grid{grid-template-columns:1fr}}
+.nx{background:var(--night-2);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;transition:transform .2s,border-color .2s}
+.nx:hover{transform:translateY(-3px);border-color:rgba(233,194,75,.5)}
+.nx .ic{width:46px;height:46px;border-radius:14px;background:rgba(233,194,75,.14);color:var(--gold);display:grid;place-items:center;font-size:22px}
+.nx p{color:rgba(245,239,227,.7);font-size:15px}
+.nx .tagn{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold-ink);background:var(--gold);border-radius:99px;padding:2px 9px}
+.nx .demo{margin-top:auto;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;font-size:12.5px;color:rgba(245,239,227,.85);display:grid;gap:6px}
+.nx .demo .bot{background:rgba(255,255,255,.08);border-radius:10px 10px 10px 3px;padding:6px 9px}
+.nx .demo .me{justify-self:end;background:var(--accent);color:#fff;border-radius:10px 10px 3px 10px;padding:6px 9px}
+.nx .demo code{font-size:11.5px;color:var(--gold)}
+.final{text-align:center;background:radial-gradient(60% 80% at 50% 0%,rgba(166,30,43,.35),transparent 70%),var(--night)}
+.final h2{color:#fff}
+.final p{color:rgba(245,239,227,.75)!important}
+.final h2{font-size:clamp(32px,5.4vw,58px)}
 .final p{margin:18px auto 30px;color:var(--muted);max-width:560px;font-size:18px}
 footer{border-top:1px solid var(--hair);padding-block:40px calc(40px + env(safe-area-inset-bottom,0px));font-size:14.5px;color:var(--muted)}
 .foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
@@ -241,18 +318,18 @@ footer{border-top:1px solid var(--hair);padding-block:40px calc(40px + env(safe-
 </style>
 </head>
 <body>
-<div class="announce">Baharu: import e-tiket PDF terus jadi kad penerbangan, dan bahagi kos dalam kumpulan. <a href="app/">Cuba sekarang →</a></div>
+<div class="announce">✦ Baharu: rancang dengan AI, kawan boleh edit trip bersama, dan import itinerari lama dari Excel. <a href="#baharu">Lihat →</a></div>
 
 <header>
   <div class="in nav">
     <a class="logo" href="#top" aria-label="JalanBersama, ke atas"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span>JalanBersama</a>
-    <nav class="links" aria-label="Utama"><a href="#masalah">Masalahnya</a><a href="#ciri">Ciri</a><a href="#cara">Cara guna</a><a href="#harga">Harga</a><a href="#soalan">Soalan</a></nav>
+    <nav class="links" aria-label="Utama"><a href="#baharu">Baharu</a><a href="#ciri">Ciri</a><a href="#cara">Cara guna</a><a href="#harga">Harga</a><a href="#soalan">Soalan</a></nav>
     <span class="sp"></span>
     <a class="login" href="app/">Log masuk</a>
     <a class="btn pri sm" href="app/">Mula rancang →</a>
     <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mnav" aria-label="Buka menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
-  <nav class="in mnav" id="mnav" aria-label="Menu telefon" hidden><a href="#masalah">Masalahnya</a><a href="#ciri">Ciri</a><a href="#cara">Cara guna</a><a href="#harga">Harga</a><a href="#soalan">Soalan</a><a href="app/">Log masuk</a><a class="btn pri" href="app/">Mula rancang →</a></nav>
+  <nav class="in mnav" id="mnav" aria-label="Menu telefon" hidden><a href="#baharu">Baharu</a><a href="#masalah">Masalahnya</a><a href="#ciri">Ciri</a><a href="#cara">Cara guna</a><a href="#harga">Harga</a><a href="#soalan">Soalan</a><a href="app/">Log masuk</a><a class="btn pri" href="app/">Mula rancang →</a></nav>
 </header>
 
 <main id="top">
@@ -261,26 +338,28 @@ footer{border-top:1px solid var(--hair);padding-block:40px calc(40px + env(safe-
   <div class="in hero-grid">
     <div>
       <span class="eyebrow">Rancang trip DIY bersama</span>
-      <h1>Rancang trip tanpa pening, <span class="q">“semua ni habis berapa ringgit?”</span></h1>
-      <p class="lead">Itinerari hari demi hari, e-tiket, peta dan kos dalam RM, dalam satu app. Kongsi dengan keluarga atau rakan musafir, rekod siapa bayar apa, dan semua orang tahu bahagian masing-masing.</p>
+      <h1>Trip DIY, tersusun macam pakej premium. <span class="q">“Semua ni habis berapa ringgit?” Kini terjawab.</span></h1>
+      <p class="lead">Itinerari hari demi hari, e-tiket, peta dan kos dalam RM, dalam satu app. Biar AI susun draf pertama, ajak kawan edit bersama, dan semua orang tahu jadual serta bahagian masing-masing.</p>
       <div class="rot" aria-live="polite">Sesuai untuk <b id="rot">keluarga</b></div>
-      <div class="cta-row"><a class="btn pri" href="app/">Mula rancang percuma →</a><a class="btn sec" href="#cara">Lihat cara guna</a></div>
+      <div class="cta-row"><a class="btn gold" href="app/">Mula rancang percuma →</a><a class="btn ghostd" href="#baharu">Apa yang baharu</a></div>
       <p class="fine">Percuma · Boleh terus guna tanpa daftar · Boleh dibuka tanpa internet</p>
     </div>
-    <div class="win" aria-label="Contoh paparan app JalanBersama">
-      <div class="win-bar"><i></i><i></i><i></i><span>jalanbersama.jagung.my/app</span></div>
-      <div class="win-body">
-        <div class="m-pass">
-          <div class="a"><div class="m-eye">Pas perjalanan</div><div class="m-title">Tokyo &amp; Mt Fuji</div><div class="m-route">Kuala Lumpur ✈ Tokyo, Jepun · 5H4M · 4 orang</div></div>
-          <div class="b"><div class="m-eye">Anggaran kos</div><div class="m-big num">RM 14,045</div><div class="m-small num">RM 3,511 seorang</div></div>
+    <div class="phone" aria-label="Contoh paparan Ringkasan dalam app JalanBersama">
+      <div class="scr">
+        <div class="p-top"><span class="mk"></span><span class="tb"><b>TOKYO &amp; MT FUJI</b><small>10 Feb – 14 Feb · 4 org</small></span><span class="ai">✦ AI</span></div>
+        <div class="p-cover">
+          <svg class="mt" viewBox="0 0 300 110" aria-hidden="true"><path d="M0 110 L95 40 Q150 2 205 40 L300 110 Z" fill="#3B3550"/><path d="M118 25 Q150 2 182 25 L170 30 L160 24 L150 31 L140 24 L130 30 Z" fill="#F3EEE5"/><path d="M0 110 L40 85 L70 95 L110 78 L150 96 L200 80 L250 94 L300 82 L300 110 Z" fill="#2A2533"/></svg>
+          <div class="p-bar"><div><b>5D4N · TOKYO</b><small>2 dewasa · 2 budak · Jepun</small></div><span class="pill-g">10 – 14 FEB</span></div>
+          <div class="p-eye">✦ ITINERARI PERJALANAN ✦</div>
+          <div class="p-h">TOKYO</div>
+          <span class="p-band">TOKYO &amp; MT FUJI</span>
+          <div class="p-dur">5 HARI 4 MALAM</div>
+          <div class="p-pl">ASAKUSA · UENO · SHIBUYA · KAWAGUCHIKO</div>
+          <div class="p-cnt"><span><b>72</b>hari lagi</span><span><b>RM 12,449</b>anggaran</span><span><b>RM 3,112</b>seorang</span></div>
+          <div class="p-foot"><div>Disediakan oleh<b>NURUL</b></div><span>Waktu tempatan 09:41</span></div>
         </div>
-        <div class="m-strip" aria-hidden="true"><div class="m-date on"><small>Rab</small><b>10</b><small>Feb</small></div><div class="m-date"><small>Kha</small><b>11</b><small>Feb</small></div><div class="m-date"><small>Jum</small><b>12</b><small>Feb</small></div><div class="m-date"><small>Sab</small><b>13</b><small>Feb</small></div><div class="m-date"><small>Ahd</small><b>14</b><small>Feb</small></div></div>
-        <div class="m-list">
-          <div class="m-row fl"><span class="t num">07:30</span><span>✈</span><span><b>MH88 · KUL → HND</b><small>Tiba 07:30 · T1 · PNR QX7P2L</small></span><span></span></div>
-          <div class="m-row"><span class="t num">09:00</span><span class="d" style="background:#2f6fdb"></span><span><b>Keikyu ke Ueno</b><small>Pengangkutan · ¥600 × 4</small></span><span class="p num">RM 72</span></div>
-          <div class="m-row"><span class="t num">12:00</span><span class="d" style="background:#e8962e"></span><span><b>Makan tengah hari di Ameyoko</b><small>Makan · Peta ↗</small></span><span class="p num">RM 144</span></div>
-          <div class="m-row"><span class="t num">14:00</span><span class="d" style="background:#8e4fd6"></span><span><b>Taman Ueno</b><small>Tiket &amp; aktiviti · 384 m jalan kaki</small></span><span class="free">Percuma</span></div>
-        </div>
+        <div class="p-days"><div class="on"><small>D1 · Rab</small><b>10</b><small>Feb</small></div><div><small>D2 · Kha</small><b>11</b><small>Feb</small></div><div><small>D3 · Jum</small><b>12</b><small>Feb</small></div><div><small>D4 · Sab</small><b>13</b><small>Feb</small></div><div><small>D5 · Ahd</small><b>14</b><small>Feb</small></div></div>
+        <div class="p-nav"><span class="on"><i></i>Ringkasan</span><span><i></i>Penerbangan</span><span><i></i>Itinerari</span><span><i></i>Tiket</span><span><i></i>Kumpulan</span></div>
       </div>
     </div>
   </div>
@@ -289,15 +368,35 @@ footer{border-top:1px solid var(--hair);padding-block:40px calc(40px + env(safe-
 <!-- MARQUEE + STATS -->
 <div class="band">
   <div class="marq" aria-label="Template trip yang tersedia"><div class="marq-track">
-    <span>Tokyo &amp; Mt Fuji</span><span>Osaka, Kyoto &amp; Nara</span><span>Seoul &amp; Nami</span><span>Bangkok</span><span>Bali</span><span>Bandung &amp; Lembang</span><span>Istanbul</span><span>Taipei &amp; Jiufen</span><span>Umrah DIY</span>
-    <span aria-hidden="true">Tokyo &amp; Mt Fuji</span><span aria-hidden="true">Osaka, Kyoto &amp; Nara</span><span aria-hidden="true">Seoul &amp; Nami</span><span aria-hidden="true">Bangkok</span><span aria-hidden="true">Bali</span><span aria-hidden="true">Bandung &amp; Lembang</span><span aria-hidden="true">Istanbul</span><span aria-hidden="true">Taipei &amp; Jiufen</span><span aria-hidden="true">Umrah DIY</span>
+    <span>Tokyo &amp; Mt Fuji</span><span>Cappadocia</span><span>Marrakesh</span><span>Zurich &amp; Interlaken</span><span>Osaka, Kyoto &amp; Nara</span><span>Seoul &amp; Nami</span><span>Bangkok</span><span>Bali</span><span>Bandung &amp; Lembang</span><span>Istanbul</span><span>Taipei &amp; Jiufen</span><span>Umrah DIY</span>
+    <span aria-hidden="true">Tokyo &amp; Mt Fuji</span><span aria-hidden="true">Cappadocia</span><span aria-hidden="true">Marrakesh</span><span aria-hidden="true">Zurich &amp; Interlaken</span><span aria-hidden="true">Osaka, Kyoto &amp; Nara</span><span aria-hidden="true">Seoul &amp; Nami</span><span aria-hidden="true">Bangkok</span><span aria-hidden="true">Bali</span><span aria-hidden="true">Bandung &amp; Lembang</span><span aria-hidden="true">Istanbul</span><span aria-hidden="true">Taipei &amp; Jiufen</span><span aria-hidden="true">Umrah DIY</span>
   </div></div>
   <div class="in stats">
-    <div class="card stat rv"><b class="num">9</b><span>template trip siap untuk diubah, termasuk Umrah DIY</span></div>
-    <div class="card stat rv"><b class="num">20</b><span>mata wang asing ditukar terus ke ringgit</span></div>
+    <div class="card stat rv"><b class="num">72</b><span>negara dalam 8 benua, dengan mata wang, visa dan info asas</span></div>
+    <div class="card stat rv"><b class="num">143</b><span>destinasi popular untuk dipilih terus, disusun ikut benua</span></div>
     <div class="card stat rv"><b class="num">RM0</b><span>kos untuk guna. Tiada iklan, tiada langganan</span></div>
   </div>
 </div>
+
+<!-- BAHARU -->
+<section class="newx" id="baharu">
+  <div class="in">
+    <div class="sec-h"><span class="eyebrow">Baharu dalam JalanBersama</span><h2>Lebih pintar, lebih cantik, lebih bersama.</h2><p class="lead">Kelebihan terbaru yang dibina daripada maklum balas traveller DIY.</p></div>
+    <div class="nx-grid">
+      <article class="nx rv"><span class="ic">✦</span><span class="tagn">AI</span><h3>Rancang dengan AI yang bertanya.</h3><p>AI tanya nama, destinasi, tarikh, ahli, gaya trip dan bajet, dan membalas setiap jawapan. Kemudian ia susun draf penginapan, aktiviti dan kos. Semua boleh diedit sebelum disimpan.</p>
+        <div class="demo"><span class="bot">Nurul, nak ke mana?</span><span class="me">Seoul</span><span class="bot">Seoul! Istana, kafe comel, shopping di Myeongdong…</span></div></article>
+      <article class="nx rv"><span class="ic">👥</span><span class="tagn">Kumpulan</span><h3>Kawan boleh edit bersama.</h3><p>Cipta pautan edit dan hantar melalui WhatsApp. Kawan log masuk sekali, terus boleh ubah itinerari, kos dan senarai semak. Perubahan disegerakkan ke semua telefon.</p>
+        <div class="demo"><span>Pautan untuk kawan edit bersama</span><code>jalanbersama.jagung.my/app/?j=…</code></div></article>
+      <article class="nx rv"><span class="ic">📄</span><span class="tagn">Excel</span><h3>Itinerari lama dari Excel.</h3><p>Dulu rancang dalam spreadsheet? Masukkan fail Excel atau CSV sebagai trip baru, tarikh lepas pun boleh. Semua trip lama tersimpan kemas untuk dirujuk.</p>
+        <div class="demo"><span>Tarikh · Masa · Aktiviti · Tempat · Kos</span><span>✓ 3 hari, 5 aktiviti ditambah</span></div></article>
+      <article class="nx rv"><span class="ic">🗼</span><span class="tagn">Ringkasan</span><h3>Muka depan trip gaya premium.</h3><p>Gambar destinasi, tempoh trip, kiraan hari, anggaran kos seorang dan jalur hari yang boleh ditekan. Senarai "Sebelum pergi" ditanda terus dari Ringkasan.</p></article>
+      <article class="nx rv"><span class="ic">🌍</span><span class="tagn">Destinasi</span><h3>72 negara, ikut benua.</h3><p>Pilih destinasi daripada 143 tempat popular, dari Asia Tenggara hingga Eropah, Afrika dan Amerika. Mata wang, visa dan palam diisi sendiri.</p></article>
+      <article class="nx rv"><span class="ic">📦</span><span class="tagn">Kemas</span><h3>Arkib trip yang sudah tamat.</h3><p>Senarai trip tidak serabut. Arkibkan trip lama dengan satu tekan, pulihkan bila perlu, atau padam terus.</p></article>
+    </div>
+    <div class="cta-row" style="justify-content:center;margin-top:40px"><a class="btn gold" href="app/">Cuba sekarang, percuma →</a></div>
+    <p class="fine" style="text-align:center;color:rgba(245,239,227,.5)">Ciri AI tertakluk pada had penggunaan harian. Harga yang dicadangkan AI ialah anggaran; semak sebelum menempah.</p>
+  </div>
+</section>
 
 <!-- MASALAH -->
 <section id="masalah">
@@ -369,8 +468,8 @@ footer{border-top:1px solid var(--hair);padding-block:40px calc(40px + env(safe-
         <div class="mini"><div class="r"><b>eticket-mh.pdf</b><span class="tag ok">2 penerbangan</span></div><div class="r"><b>hotel-booking.pdf</b><span class="tag ok">1 penginapan</span></div></div></article>
       <article class="card step rv"><span class="n">04</span><h3>Susun aktiviti harian.</h3><p>Masa, tempat, harga dan status tempahan. Jumlah sehari dan amaran bajet dikira sendiri.</p>
         <div class="mini"><div class="r"><span>Hari 2 · Asakusa</span><b class="num">RM 648</b></div><div class="bar"><i style="width:72%"></i></div></div></article>
-      <article class="card step rv"><span class="n">05</span><h3>Jemput rakan musafir.</h3><p>Hantar jemputan emel atau pautan baca sahaja. Semua nampak trip yang sama.</p>
-        <div class="mini"><div class="r"><span><span class="av" style="background:#0b7a6e">S</span> <span class="av" style="background:#d6457a">A</span> <span class="av" style="background:#2f6fdb">H</span></span><span class="tag">3 ahli</span></div></div></article>
+      <article class="card step rv"><span class="n">05</span><h3>Ajak kawan edit bersama.</h3><p>Hantar pautan edit melalui WhatsApp, atau pautan baca sahaja. Semua nampak dan ubah trip yang sama.</p>
+        <div class="mini"><div class="r"><span><span class="av" style="background:#A61E2B">S</span> <span class="av" style="background:#d6457a">A</span> <span class="av" style="background:#2f6fdb">H</span></span><span class="tag">3 ahli</span></div></div></article>
       <article class="card step rv"><span class="n">06</span><h3>Semasa trip: rekod &amp; selesai.</h3><p>Tab Hari ini tunjuk aktiviti seterusnya. Rekod belanja, kemudian tanda sudah bayar.</p>
         <div class="mini"><div class="r"><span>Aina → Saya</span><b class="num">RM 50</b></div><div class="r"><span class="tag ok">Ditanda sudah bayar</span></div></div></article>
     </div>
@@ -421,7 +520,9 @@ footer{border-top:1px solid var(--hair);padding-block:40px calc(40px + env(safe-
       <ul class="checks">
         <li>Trip dan itinerari tanpa had.</li>
         <li>Import e-tiket PDF dan jadual Excel.</li>
-        <li>Kumpulan, jemputan ahli dan bahagi kos.</li>
+        <li>Rancang dengan AI (had harian) dan draf yang boleh diedit.</li>
+        <li>Pautan edit untuk kawan, jemputan ahli dan bahagi kos.</li>
+        <li>Import itinerari lama dari Excel, termasuk tarikh lepas.</li>
         <li>Peta, cuaca, waktu solat dan carian halal.</li>
         <li>Boleh dipasang di telefon dan dibuka tanpa internet.</li>
       </ul>
@@ -441,6 +542,9 @@ footer{border-top:1px solid var(--hair);padding-block:40px calc(40px + env(safe-
       <details><summary>Boleh guna tanpa internet di luar negara?</summary><p>Boleh. Pasang app di skrin utama telefon. Itinerari, kos dan tiket yang disimpan dalam telefon masih boleh dibuka tanpa internet. Peta, cuaca dan carian halal perlukan internet.</p></details>
       <details><summary>Kadar tukaran wang datang dari mana?</summary><p>Butang "Kadar terkini" mengambil kadar daripada Frankfurter (Bank Pusat Eropah) atau ExchangeRate-API. Anda juga boleh isi kadar money changer sendiri, yang biasanya 1 hingga 3% lebih tinggi.</p></details>
       <details><summary>Maklumat halal dan visa tepat ke?</summary><p>Senarai masjid dan kedai makan datang daripada OpenStreetMap, jadi status halal tidak dijamin. Semak logo atau tanya kedai. Info visa ialah ringkasan umum dengan pautan ke laman rasmi; sentiasa semak sebelum membeli tiket.</p></details>
+      <details><summary>Boleh kawan edit trip yang sama?</summary><p>Boleh. Log masuk, buka Kumpulan dan tekan Cipta pautan edit. Hantar pautan itu kepada kawan. Selepas dia log masuk atau daftar percuma, dia boleh ubah trip bersama anda. Pautan boleh dimatikan bila-bila masa.</p></details>
+      <details><summary>Itinerari lama saya dalam Excel. Boleh masukkan?</summary><p>Boleh. Pilih Trip baru, kemudian Trip lama / Excel. App kenal lajur Tarikh atau Hari, Masa, Aktiviti, Tempat, Kos dan Nota. Ada contoh templat untuk dimuat turun.</p></details>
+      <details><summary>Ciri AI pun percuma?</summary><p>Ya, dengan had penggunaan harian supaya adil untuk semua. AI hanya digunakan bila anda tekan Rancang sekarang atau bertanya kepada Tanya AI. Semua cadangan dipaparkan untuk anda semak dahulu.</p></details>
       <details><summary>Sesuai untuk umrah DIY?</summary><p>Ya. Ada template Umrah DIY (Makkah dan Madinah), waktu solat kaedah Umm al-Qura, dan senarai semak umrah seperti kain ihram dan permit Nusuk.</p></details>
     </div>
   </div>
@@ -451,7 +555,7 @@ footer{border-top:1px solid var(--hair);padding-block:40px calc(40px + env(safe-
   <div class="in">
     <h2>Jalan bersama. Kira bersama.</h2>
     <p>Rancang trip seterusnya dalam satu tempat, dan biar semua orang tahu jadual dan bahagian masing-masing.</p>
-    <a class="btn pri" href="app/">Mula rancang percuma →</a>
+    <a class="btn gold" href="app/">Mula rancang percuma →</a>
   </div>
 </section>
 </main>
