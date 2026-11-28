@@ -58,6 +58,8 @@ export const PACK = {
 const T = (o) => o;
 export const TEMPLATES = [
   T({key:"tokyo",name:"Tokyo & Mt Fuji",desc:"5H4M · Hotel dekat Ueno, sewa kereta ke Fuji, Skytree, Shibuya Sky",country:"JP",dest:"Tokyo, Jepun",cur:"JPY",lat:35.6812,lng:139.7671,adults:2,kids:2,budget:16000,
+    notes:"Bawa pasport semua ahli. Check-in hotel 3 petang. Simpan tunai ¥10,000 untuk kedai kecil.",
+    flights:[["Malaysia Airlines","MH88","KUL","HND",-1,"23:30",0,"07:30"],["Malaysia Airlines","MH89","HND","KUL",4,"16:30",4,"23:15"]],
     stays:[["Hotel dekat Stesen Ueno","Ueno Station",4,18000,true,35.7138,139.7773,"Bilik keluarga. 3 minit ke stesen JR & Keisei."]],
     fixed:[["Tiket flight KUL ⇄ HND","transport",1400,"MYR","p"],["Sewa kereta 1 hari (Mt Fuji)","transport",16500,"JPY","g"],["Kad Suica (top-up)","transport",5000,"JPY","p"],["Insurans perjalanan keluarga","other",120,"MYR","g"],["eSIM data 5 hari (2 telefon)","other",90,"MYR","g"]],
     days:[["Tiba & Ueno",[["07:30","Mendarat di Haneda","Haneda Airport Terminal 3","other",0,"g",35.5494,139.7798,"Imigresen ~1 jam"],["09:00","Keikyu ke Ueno","Keikyu Haneda Airport Station","transport",600,"p",35.5489,139.7840],["12:00","Makan tengah hari di Ameyoko","Ameya-Yokocho","food",1200,"p",35.7101,139.7745],["14:00","Taman Ueno","Ueno Park","ticket",0,"g",35.7156,139.7745],["19:00","Makan malam halal","Ueno","food",1500,"p",35.7120,139.7760]]],

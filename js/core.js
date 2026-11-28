@@ -48,11 +48,22 @@ export function totals(t) {
   let fixed = 0; t.fixed.forEach(f => { const v = lineRM(t, f); fixed += v; cat[f.cat] = (cat[f.cat] || 0) + v; });
   const daySum = days.reduce((a, b) => a + b, 0);
   const actualCat = { transport:0, food:0, ticket:0, shop:0, stay:0, other:0 }; let actual = 0;
-  (t.expenses || []).forEach(e => { const v = toRM(t, e.amount, e.cur); actual += v; actualCat[e.cat] = (actualCat[e.cat] || 0) + v; });
+  (t.expenses || []).forEach(e => { if (e.type === "transfer") return; const v = toRM(t, e.amount, e.cur); actual += v; actualCat[e.cat] = (actualCat[e.cat] || 0) + v; });
   return { cat, days, stays, fixed, daySum, total: daySum + stays + fixed, cashLocal, cashRM, cardRM, actual, actualCat };
 }
 
 /* ---------- split bill ---------- */
+// Pecahan setiap ahli: dibayar, bahagian, baki (rekod "sudah bayar" = transfer, tidak dikira sebagai belanja)
+export function memberBreakdown(t) {
+  const out = {}; (t.members || []).forEach(m => out[m.id] = { paid: 0, share: 0, sent: 0, recv: 0 });
+  (t.expenses || []).forEach(e => {
+    const v = toRM(t, e.amount, e.cur);
+    if (e.type === "transfer") { const to = e.split?.[0]; if (out[e.paidBy]) out[e.paidBy].sent += v; if (out[to]) out[to].recv += v; return; }
+    const among = (e.split && e.split.length ? e.split : Object.keys(out)).filter(id => id in out);
+    if (out[e.paidBy]) out[e.paidBy].paid += v; among.forEach(id => out[id].share += v / (among.length || 1));
+  });
+  return out;
+}
 export function balances(t) {
   const bal = {}; (t.members || []).forEach(m => bal[m.id] = 0);
   (t.expenses || []).forEach(e => {
@@ -102,7 +113,7 @@ export function checklistFor(t, weather) {
   return L;
 }
 export function migrate(tr) {
-  const t = Object.assign({ v: 2, country: "", type: "leisure", dailyBudget: 0, members: [], expenses: [], checklist: [], stays: [], fixed: [], days: [], from: "Kuala Lumpur", adults: 2, kids: 0, cur: "MYR", rate: 1, budget: 0, lat: null, lng: null, tz: "", rateAuto: false, rateDate: "", updated: Date.now() }, tr);
+  const t = Object.assign({ v: 2, country: "", type: "leisure", dailyBudget: 0, members: [], expenses: [], checklist: [], flights: [], notes: "", stays: [], fixed: [], days: [], from: "Kuala Lumpur", adults: 2, kids: 0, cur: "MYR", rate: 1, budget: 0, lat: null, lng: null, tz: "", rateAuto: false, rateDate: "", updated: Date.now() }, tr);
   t.days.forEach(d => d.items = (d.items || []).map(x => newItem(Object.assign({}, x, { per: x.per === "group" ? "group" : (x.per || "pax") }))));
   t.fixed = t.fixed.map(f => Object.assign({ pay: "card", status: "none", ref: "", link: "", amountChild: "" }, f, { per: f.per === "group" ? "group" : "pax" }));
   t.stays = t.stays.map(s => Object.assign({ status: "none", ref: "", link: "", lat: null, lng: null, pay: "card" }, s));
@@ -121,7 +132,8 @@ export function fromTemplate(key, startISO) {
     stays: p.stays.map(([name, place, nights, amount, station, lat, lng, note]) => ({ id: uid(), name, place, nights, amount, cur: p.cur, station, lat, lng, note: note || "", status: "none", ref: "", link: "", pay: "card" })),
     fixed: p.fixed.map(([title, cat, amount, cur, per]) => ({ id: uid(), title, cat, amount, cur, per: per === "p" ? "pax" : "group", note: "", pay: "card", status: "none", ref: "", link: "", amountChild: "" })),
     days: p.days.map(([title, items]) => ({ id: uid(), title, items: items.map(([time, title, place, cat, amount, per, lat, lng, note]) => newItem({ time, title, place, cat, amount, cur: p.cur, per: per === "p" ? "pax" : "group", lat, lng, note: note || "", pay: cat === "shop" || cat === "food" ? "cash" : "cash" })) })),
-    members: [], expenses: [], checklist: []
+    members: [], expenses: [], checklist: [], notes: p.notes || "",
+    flights: (p.flights || []).map(([airline, no, from, to, dOff, depTime, aOff, arrTime]) => { const d = n => { const x = new Date(st + "T00:00:00"); x.setDate(x.getDate() + n); return iso(x); }; return { id: uid(), airline, no, from, to, depDate: d(dOff), depTime, arrDate: d(aOff), arrTime, pnr: "", seat: "", terminal: "", baggage: "", note: "" }; })
   };
   return migrate(t);
 }
@@ -136,6 +148,6 @@ export function blankTrip(o) {
 const KEY = "jalankira.v1";
 export function loadLocal() {
   try { const r = localStorage.getItem(KEY); if (r) { const p = JSON.parse(r); if (p && p.trips && p.trips.length) { p.trips = p.trips.map(migrate); return p; } } } catch (e) {}
-  const tr = fromTemplate("tokyo"); return { trips: [tr], cur: tr.id, tab: "plan", prefs: {} };
+  const tr = fromTemplate("tokyo"); return { trips: [tr], cur: tr.id, tab: "summary", prefs: {} };
 }
 export function saveLocal(S) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
