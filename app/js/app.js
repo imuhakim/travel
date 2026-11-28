@@ -118,6 +118,7 @@ function moreMenu() {
 function quickActions() {
   const tr = T(); const di = Math.min(tr.days.length - 1, Math.max(0, R.dayIdx ?? currentDayIdx(tr) ?? 0));
   sheet(t("Tindakan pantas"), `<div class="morelist">
+    ${aiVisible() ? `<button type="button" class="ml-ai" data-act="ai-plan"><span class="spark">✦</span><span>${t("Rancang trip dengan AI")}</span></button>` : ""}
     <button type="button" data-act="add-item" data-day="${di}">${svg(I.cal)}<span>${t("Tambah aktiviti")}</span></button>
     <button type="button" data-act="add-exp">${svg(I.wallet)}<span>${t("Rekod belanja")}</span></button>
     <button type="button" data-act="import-doc">${svg(I.list)}<span>${t("Import PDF / Excel")}</span></button>
@@ -196,7 +197,7 @@ function renderTabs() {
     `<button class="tab" role="tab" data-tab="${k}" aria-selected="${tab === k}">${svg(ic)}${t(n)}${cnt[k] ? `<span class="cnt">${cnt[k]}</span>` : ""}</button>`).join("");
   const main = list.filter(([k]) => BNAV.some(([b]) => b === k)), rest = list.filter(([k]) => !BNAV.some(([b]) => b === k));
   const item = ([k, n, ic]) => `<button class="sn-item" data-tab="${k}" aria-current="${tab === k}">${svg(ic)}<span>${t(n)}</span>${cnt[k] ? `<span class="cnt">${cnt[k]}</span>` : ""}</button>`;
-  document.getElementById("sidenav").innerHTML = `<div class="sn-group">${main.map(item).join("")}</div><div class="sn-label">${t("Lain-lain")}</div><div class="sn-group">${rest.map(item).join("")}</div>`;
+  document.getElementById("sidenav").innerHTML = `${aiVisible() ? `<button class="sn-ai" data-act="ai-plan"><span class="spark">✦</span><span><b>${t("Rancang dengan AI")}</b><small>${t("Trip baru dalam seminit")}</small></span></button>` : ""}<div class="sn-group">${main.map(item).join("")}</div><div class="sn-label">${t("Lain-lain")}</div><div class="sn-group">${rest.map(item).join("")}</div>`;
 }
 // Tajuk halaman setiap modul (kecuali Ringkasan)
 function pageHead() {
@@ -252,7 +253,8 @@ function viewSummary() {
   const owes = C.settle(C.balances(tr));
   const chkDone = tr.checklist.filter(x => x.done).length, todo = pendingBookings(tr);
   const s0 = C.dayDateObj(tr, 0); const startIn = s0 ? s0 - now : null;
-  return `<div class="sumgrid">
+  const aiCard = aiVisible() ? `<div class="aicard" style="grid-column:1/-1"><div><span class="eyebrow">✦ ${t("Baharu")}</span><h3>${t("Rancang trip seterusnya dengan AI")}</h3><p>${t("Isi destinasi, tarikh, berapa hari dan jenis trip. AI susun penginapan, kos dan aktiviti setiap hari untuk anda.")}</p></div><button class="btn primary" data-act="ai-plan"><span class="spark">✦</span>${t("Rancang dengan AI")}</button></div>` : "";
+  return `<div class="sumgrid">${aiCard}
     <div class="card" style="grid-column:1/-1"><div class="qa edit-only"><button class="btn sm primary" data-act="add-exp">${svg(I.wallet)}${t("Rekod belanja")}</button><button class="btn sm" data-act="import-doc">${svg(I.list)}${t("Import PDF / Excel")}</button><button class="btn sm" data-act="upload-doc">${svg(I.clip)}${t("Simpan tiket")}</button></div><div class="modgrid">${moduleList().filter(([k]) => k !== "summary").map(([k, n, ic]) => {
       const sub = { flights: t("{n} penerbangan", { n: fl.length }), plan: t("{n} hari", { n: tr.days.length }), tickets: todo.length ? t("{n} belum ditempah", { n: todo.length }) : t("Semua ditempah"), group: tr.members.length > 1 ? t("{n} ahli", { n: tr.members.length }) + (owes.length ? " · " + t("{n} hutang", { n: owes.length }) : "") : t("Kongsi & bahagi kos"), costs: RM(tt.total), prep: `${chkDone}/${tr.checklist.length}` }[k] || "";
       return `<button class="mod" data-tab="${k}">${svg(ic)}<b>${t(n)}</b><small>${esc(sub)}</small></button>`; }).join("")}</div></div>
@@ -1157,7 +1159,13 @@ function newTrip(mode) {
   dest.addEventListener("change", async () => { try { const g = await A.geocodeCity(dest.value); if (g && COUNTRIES[g.cc]) cs.value = g.cc; } catch (e) {} });
   f.querySelectorAll("[data-tpl]").forEach(b => b.onclick = () => { const tr = C.fromTemplate(b.dataset.tpl); S.trips.push(tr); S.cur = tr.id; S.tab = "summary"; f.close(); touch(tr); tr.example = true; persist(); render(); toast(t("Template dimuatkan. Ubah harga ikut trip anda.")); });
 }
-async function refreshAI() { try { R.ai = await A.api("ai_status"); } catch (e) { R.ai = null; } }
+const aiVisible = () => !R.shareView && (!!(R.ai?.available && (R.ai.features?.plan) && (R.user || R.ai.guest)) || R.user?.role === "superadmin");
+async function refreshAI() { try { R.ai = await A.api("ai_status"); } catch (e) { R.ai = null; } syncAIEntry(); }
+function syncAIEntry() {
+  const b = document.getElementById("aiBtn"); if (b) b.hidden = !aiVisible();
+  if (!document.getElementById("sidenav")) return; renderTabs();
+  if ((S.tab || "summary") === "summary") renderView();
+}
 async function aiExtract(file, existingDoc) {
   const tr = T();
   if (file.size > 10 * 1024 * 1024) { toast(t("Fail terlalu besar untuk AI (maksimum 10 MB).")); return; }
@@ -1192,7 +1200,7 @@ function accountSheet(mode = "login") {
     try {
       const r = await A.api(reg ? "register" : "login", { name: reg ? v$(f, "#a-name").value.trim() : undefined, email: v$(f, "#a-email").value.trim(), password: v$(f, "#a-pass").value });
       R.user = r.user; toast(reg ? t("Akaun dicipta. Selamat datang!") : t("Selamat kembali, {n}", { n: r.user.name || "" }));
-      setTimeout(() => pullAll(true), 10); render(); return "norender";
+      setTimeout(() => pullAll(true), 10); refreshAI(); render(); return "norender";
     } catch (e) { err.textContent = e.offline ? t("Tiada sambungan internet.") : e.message; return false; }
   }, null, reg ? t("Daftar") : t("Log masuk"));
   v$(f, "[data-swap]").onclick = e => { e.preventDefault(); f.close(); accountSheet(reg ? "login" : "register"); };
@@ -1265,6 +1273,7 @@ document.addEventListener("click", e => {
     "attach-doc": () => uploadDocFlow(a.dataset.kind + ":" + a.dataset.id),
     "pick-trip": () => { document.getElementById("layer").innerHTML = ""; S.cur = a.dataset.id; R.todayIdx = null; R.dayIdx = null; persist(); render(); scrollTo({ top: 0 }); },
     "new-trip": () => { document.getElementById("layer").innerHTML = ""; newTrip(); },
+    "ai-plan": () => { document.getElementById("layer").innerHTML = ""; newTrip("ai"); },
     "more-menu": () => { toggleMenu(false); moreMenu(); }, "edit-flight": () => editFlight(a.dataset.id), "add-flight": () => editFlight(), "edit-notes": () => editNotes(),
     "import-doc": () => pickFile(".pdf,.xlsx,.xls,.csv,.ods,.txt,image/*", f => importFile(f)), "upload-doc": () => uploadDocFlow(),
     "open-doc": () => openDoc(a.dataset.id, a.dataset.src),
@@ -1294,7 +1303,7 @@ document.addEventListener("click", e => {
     "del-trip": async () => { if (!a.dataset.armed) { a.dataset.armed = 1; a.textContent = t("Tekan lagi untuk sahkan"); return; }
       if (R.user && tr.server?.version) { try { await A.api(tr.server.role === "owner" ? "delete" : "leave", { id: tr.id }); } catch (er) { toast(er.message); return; } }
       S.trips = S.trips.filter(x => x.id !== tr.id); if (!S.trips.length) S.trips.push(C.fromTemplate("tokyo")); S.cur = S.trips[0].id; S.tab = "plan"; persist(); render(); toast(t("Trip dipadam")); },
-    "account": () => accountSheet(), "logout": async () => { try { await A.api("logout", {}); } catch (er) {} R.user = null; document.getElementById("layer").innerHTML = ""; S.trips = S.trips.filter(x => !x.server); if (!S.trips.length) S.trips.push(C.fromTemplate("tokyo")); S.cur = S.trips[0].id; persist(); render(); toast(t("Anda telah log keluar")); },
+    "account": () => accountSheet(), "logout": async () => { try { await A.api("logout", {}); } catch (er) {} R.user = null; document.getElementById("layer").innerHTML = ""; S.trips = S.trips.filter(x => !x.server); if (!S.trips.length) S.trips.push(C.fromTemplate("tokyo")); S.cur = S.trips[0].id; persist(); render(); refreshAI(); toast(t("Anda telah log keluar")); },
     "sync-now": () => { pullAll(); toast(t("Menyegerak…")); },
     "share-on": async () => { try { const r = await A.api("share", { id: tr.id, on: true }); tr.server.share = r.token; persist(); renderView(); } catch (er) { toast(er.message); } },
     "share-off": async () => { try { await A.api("share", { id: tr.id, on: false }); tr.server.share = null; persist(); renderView(); toast(t("Pautan dimatikan")); } catch (er) { toast(er.message); } },
@@ -1321,6 +1330,7 @@ document.addEventListener("change", e => {
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".item,.row")) e.target.click(); });
 document.getElementById("tripBtn").onclick = () => tripSwitcher();
 document.getElementById("newTripBtn").onclick = () => newTrip();
+document.getElementById("aiBtn").onclick = () => newTrip("ai");
 document.getElementById("acctBtn").onclick = () => accountSheet();
 document.getElementById("menuBtn").onclick = e => { e.stopPropagation(); toggleMenu(); };
 document.getElementById("fab").onclick = () => quickActions();

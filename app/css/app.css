@@ -623,3 +623,27 @@ input,select,textarea{border-radius:11px;padding:10px 12px;border-color:var(--li
 /* borang berpasangan: medan pendek kekal dua sebaris di telefon */
 @media (max-width:520px){.form.pair{grid-template-columns:1fr 1fr}.form.pair .full{grid-column:1/-1}}
 .form.pair input[type=date]{min-width:0}
+
+/* ===== v7: pintu masuk "Rancang dengan AI" ===== */
+.spark{display:inline-block;font-size:1.05em;line-height:1}
+.aibtn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border:0;border-radius:999px;cursor:pointer;font-weight:700;font-size:13.5px;color:#fff;white-space:nowrap;flex:none;
+  background:linear-gradient(120deg,#0b7a6e,#1fa58f 45%,#5b6cff);box-shadow:0 4px 14px rgba(11,122,110,.30);transition:transform .15s,box-shadow .15s}
+.aibtn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(11,122,110,.35)}
+.aibtn .ai-s{display:none}
+@media (max-width:760px){.aibtn{height:34px;padding:0 12px}.aibtn .ai-l{display:none}.aibtn .ai-s{display:inline}}
+.sn-ai{display:flex;align-items:center;gap:11px;width:100%;border:0;cursor:pointer;text-align:left;color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;
+  background:linear-gradient(120deg,#0b7a6e,#1fa58f 50%,#5b6cff);box-shadow:0 6px 18px rgba(11,122,110,.28)}
+.sn-ai .spark{font-size:20px}
+.sn-ai b{display:block;font-size:14.5px}
+.sn-ai small{display:block;font-size:12px;opacity:.85}
+.sn-ai:hover{filter:brightness(1.05)}
+.morelist .ml-ai{grid-column:1/-1;color:#fff;border:0;background:linear-gradient(120deg,#0b7a6e,#1fa58f 50%,#5b6cff);justify-content:center;font-size:15px}
+.morelist .ml-ai .spark{color:#fff}
+.aicard{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-radius:var(--r);padding:20px 22px;color:#fff;
+  background:radial-gradient(120% 140% at 100% 0%,rgba(91,108,255,.55),transparent 55%),linear-gradient(120deg,#0b6d62,#14907d)}
+.aicard > div{flex:1;min-width:220px}
+.aicard .eyebrow{color:rgba(255,255,255,.8)}
+.aicard h3{font-size:20px;margin:6px 0 4px;color:#fff}
+.aicard p{margin:0;color:rgba(255,255,255,.85);font-size:14px;max-width:56ch}
+.aicard .btn.primary{background:#fff;color:#0b6d62;border-color:#fff;box-shadow:none;font-weight:700}
+@media (prefers-reduced-motion:reduce){.aibtn{transition:none}}
