@@ -732,3 +732,57 @@ input,select,textarea{border-radius:11px;padding:10px 12px;border-color:var(--li
 .aicard .btn.ghostw{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}
 .btn.askbtn{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--accent);font-weight:700}
 .btn.askbtn .spark{color:var(--accent)}
+
+/* ===== v9: navigasi wizard, draf AI boleh edit, pemilih destinasi ikut benua ===== */
+.wz-nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px}
+.wz-nav .btn.primary{margin-left:auto}
+.pill.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent)}
+.dpick{display:flex;flex-direction:column;gap:10px;min-width:0}
+.dtabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.dtab{flex:none;border:0;background:var(--sunk,rgba(0,0,0,.05));color:var(--muted);border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.dtab.on{background:var(--ink);color:var(--surface)}
+.dpick .chipset{max-height:220px;overflow-y:auto;padding:2px}
+.draft{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.draft-h{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.draft-h>div:first-child{flex:1;min-width:180px}
+.draft-name{width:100%;font-size:17px;font-weight:700;border:1px dashed transparent;border-radius:8px;padding:4px 6px;margin-left:-6px;background:transparent;color:var(--ink)}
+.draft-name:hover,.draft-name:focus{border-color:var(--line);background:var(--bg)}
+.draft-tot{text-align:right;display:flex;flex-direction:column}
+.draft-tot b{font-size:20px;color:var(--accent)}
+.draft-tot small{color:var(--muted);font-size:12px}
+.draft h4{margin:8px 0 0}
+.dday{border-top:1px solid var(--line);padding-top:8px}
+.dday summary{display:flex;gap:10px;align-items:center;cursor:pointer;font-weight:700;list-style:none;padding:4px 0}
+.dday summary::-webkit-details-marker{display:none}
+.dday summary small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.dday .dnum{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12.5px}
+.dday>.btn{margin:6px 0 4px}
+.dr{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px dashed var(--line);min-width:0}
+.dr-t{flex:none;width:44px;font-size:12.5px;color:var(--muted)}
+.dr-m{flex:1;min-width:0;display:flex;flex-direction:column}
+.dr-m b{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.dr-m small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr-p{flex:none;font-size:13px;font-weight:600}
+.dr-p .free{color:var(--ok,#16a34a);font-weight:600}
+.dr .ib{flex:none;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;display:grid;place-items:center;font-size:13px}
+.dr .ib:hover{color:var(--accent);border-color:var(--accent)}
+.dr .ib.del:hover{color:var(--danger);border-color:var(--danger)}
+.dr.edit{flex-wrap:wrap;background:var(--bg);border-radius:10px;padding:10px;border:1px solid var(--accent)}
+.dr.edit input{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;font-size:14px;background:var(--surface);color:var(--ink);min-width:0}
+.dr.edit .dr-time{width:96px;flex:none}
+.dr.edit .dr-title{flex:1 1 180px}
+.dr.edit .dr-place{flex:1 1 100%}
+.dr-amt{display:flex;align-items:center;gap:6px;flex:1 1 100%;flex-wrap:wrap}
+.dr-amt input{width:110px}
+.dr-amt .dr-n{width:64px}
+.dr-amt span{font-size:12.5px;color:var(--muted)}
+.dr-btns{display:flex;gap:6px;margin-left:auto}
+/* Tanya AI: cadangan boleh ditanda & diedit */
+.as-acts li{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.as-acts li label.act{display:flex;gap:8px;align-items:flex-start;flex:1;min-width:0;cursor:pointer}
+.as-acts li.off label.act span{text-decoration:line-through;opacity:.55}
+.as-acts .act-ed{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:2px 8px;font-size:12px;cursor:pointer;color:var(--muted)}
+.as-acts .act-form{flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;background:var(--bg);border-radius:9px;padding:8px}
+.as-acts .act-form label{display:flex;flex-direction:column;font-size:11.5px;color:var(--muted);gap:3px}
+.as-acts .act-form input{border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:inherit;font-size:13px;background:var(--surface);color:var(--ink);min-width:0}
+.as-acts .act-form label.w{grid-column:1/-1}

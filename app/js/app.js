@@ -1,4 +1,4 @@
-import { CATS, CURS, COUNTRIES, TEMPLATES } from "./data.js";
+import { CATS, CURS, COUNTRIES, TEMPLATES, REGIONS, DESTS, destFull } from "./data.js";
 import * as C from "./core.js";
 import * as A from "./api.js";
 import * as Dk from "./docs.js";
@@ -817,7 +817,7 @@ after.today = async () => {
 function viewSet() {
   const tr = T();
   const curOpts = `<option value="MYR"${tr.cur === "MYR" ? " selected" : ""}>MYR · Ringgit</option>` + Object.entries(CURS).map(([k, v]) => `<option value="${k}"${k === tr.cur ? " selected" : ""}>${k} · ${t(v[0])}</option>`).join("");
-  const cOpts = `<option value="">—</option>` + Object.entries(COUNTRIES).map(([k, v]) => `<option value="${k}"${k === tr.country ? " selected" : ""}>${esc(v.n)}</option>`).join("");
+  const cOpts = countryOpts(tr.country, true);
   const isOwner = !tr.server || tr.server.role === "owner";
   return `<div class="card"><div class="form">
     <label class="f full">${t("Nama trip")}<input id="s-name" value="${esc(tr.name)}"></label>
@@ -1135,114 +1135,172 @@ function nightsText(start, end) {
 const shortDate = s => { const d = parseD(s); return d ? C.fmtDate(d) : ""; };
 
 /* ---------- Wizard AI: AI bertanya, pengguna menjawab ---------- */
-const AI_DEST = [
-  { l: "Umrah", dest: "Makkah & Madinah, Arab Saudi", cc: "SA", style: "Umrah / ibadah" },
-  { l: "Tokyo", dest: "Tokyo, Jepun", cc: "JP" }, { l: "Osaka & Kyoto", dest: "Osaka & Kyoto, Jepun", cc: "JP" },
-  { l: "Seoul", dest: "Seoul, Korea Selatan", cc: "KR" }, { l: "Bangkok", dest: "Bangkok, Thailand", cc: "TH" },
-  { l: "Bali", dest: "Bali, Indonesia", cc: "ID" }, { l: "Bandung", dest: "Bandung, Indonesia", cc: "ID" },
-  { l: "Istanbul", dest: "Istanbul, Turki", cc: "TR" }, { l: "Taipei", dest: "Taipei, Taiwan", cc: "TW" }, { l: "Singapura", dest: "Singapura", cc: "SG" }
-];
+/* Pilihan negara & destinasi ikut benua */
+const countryOpts = (sel, blank) => (blank ? `<option value="">—</option>` : "") + REGIONS.map(r => `<optgroup label="${esc(t(r.n))}">${r.cc.map(c => `<option value="${c}"${c === sel ? " selected" : ""}>${esc(COUNTRIES[c].n)}</option>`).join("")}</optgroup>`).join("");
+const DEST_TABS = [["pop", "Popular"]].concat(REGIONS.map(r => [r.k, r.n]));
+const ALL_DESTS = Object.values(DESTS).flat();
+const findDest = v => { v = (v || "").trim().toLowerCase(); return ALL_DESTS.find(d => d[0].toLowerCase() === v || destFull(d).toLowerCase() === v); };
+// st: { region, dest } — pemilih destinasi berpetak ikut benua
+function destPickerHTML(st) {
+  const reg = st.region || "pop";
+  return `<div class="dpick"><div class="dtabs" role="tablist">${DEST_TABS.map(([k, n]) => `<button type="button" role="tab" class="dtab${k === reg ? " on" : ""}" aria-selected="${k === reg}" data-region="${k}">${esc(t(n))}</button>`).join("")}</div>
+    <div class="chipset">${DESTS[reg].map(d => `<button type="button" class="pill${st.dest === destFull(d) ? " on" : ""}" data-dpick="${esc(reg + ":" + DESTS[reg].indexOf(d))}">${esc(t(d[0]))}</button>`).join("")}</div></div>`;
+}
+const destDatalist = () => `<datalist id="dest-list">${[...new Set(ALL_DESTS.map(destFull))].map(v => `<option value="${esc(v)}">`).join("")}</datalist>`;
+const showTab = box => { const a = box.querySelector(".dtab.on"), bar = a?.parentElement; if (bar) bar.scrollLeft = a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2; };
+const pickedDest = key => { const [r, i] = key.split(":"); return DESTS[r][+i]; };
 const AI_BUDGET = [["Jimat", "Paling jimat: hostel/hotel bajet, makan kedai biasa, pengangkutan awam"], ["Sederhana", "Hotel 3 bintang dekat stesen, campuran aktiviti percuma & berbayar"], ["Selesa", "Hotel 4 bintang, lebih banyak teksi dan aktiviti berbayar"], ["Mewah", "Hotel 5 bintang, pengalaman premium"]];
 function aiWizard(host, sheetForm) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const W = { step: 0, dest: "", cc: "", start: "", end: "", adults: 2, kids: 0, style: "", budgetLevel: "", budget: 0, interests: "", halal: true, view: new Date(today.getFullYear(), today.getMonth(), 1), busy: false };
+  const W = { step: 0, region: "pop", dest: "", cc: "", start: "", end: "", adults: 2, kids: 0, styles: [], budgetLevel: "", budget: 0, interests: "", halal: true, view: new Date(today.getFullYear(), today.getMonth(), 1), busy: false, plan: null, meta: null, editing: null };
+  const styleText = () => W.styles.map(s => t(s)).join(", ");
   const Q = [
     { k: "dest", q: t("Assalamualaikum! Nak pergi mana kali ni?"), a: () => W.dest },
     { k: "date", q: t("Bila nak pergi, dan bila balik?"), a: () => W.start && W.end ? `${shortDate(W.start)} → ${shortDate(W.end)} · ${nightsText(W.start, W.end)}` : "" },
     { k: "pax", q: t("Siapa yang ikut?"), a: () => t("{a} dewasa", { a: W.adults }) + (W.kids ? ", " + t("{k} kanak-kanak", { k: W.kids }) : "") },
-    { k: "style", q: t("Trip macam mana yang anda mahu?"), a: () => t(W.style) },
+    { k: "style", q: t("Trip macam mana yang anda mahu? (boleh pilih lebih dari satu)"), a: () => styleText() },
     { k: "budget", q: t("Berapa bajet lebih kurang?"), a: () => W.budgetLevel ? t(W.budgetLevel) + (W.budget ? ` · RM ${W.budget.toLocaleString("en-MY")}` : "") : "" },
     { k: "extra", q: t("Ada permintaan khas? (boleh langkau)"), a: () => [W.interests, W.halal ? t("Utamakan halal & masa solat") : ""].filter(Boolean).join(" · ") || t("Tiada") }
   ];
+  const SUM = Q.length, DRAFT = Q.length + 1;
   const bot = q => `<div class="bub bot"><span class="bav">✦</span><p>${q}</p></div>`;
+  const nav = (nextKey, enabled = true, label) => `<div class="wz-nav">${W.step > 0 ? `<button type="button" class="btn ghost sm" data-back>← ${t("Kembali")}</button>` : "<span></span>"}${nextKey ? `<button type="button" class="btn primary" data-next="${nextKey}" ${enabled ? "" : "disabled"}>${label || t("Seterusnya")} →</button>` : ""}</div>`;
   function inputFor(k) {
-    if (k === "dest") return `<div class="wz-in"><div class="chipset">${AI_DEST.map((d, i) => `<button type="button" class="pill" data-dest="${i}">${esc(t(d.l))}</button>`).join("")}</div>
-      <div class="wz-row"><input id="wz-dest" placeholder="${t("Atau taip destinasi, cth. Hanoi")}" value="${esc(W.dest)}" autocomplete="off"><button type="button" class="btn primary" data-next="dest">${t("Seterusnya")}</button></div></div>`;
+    if (k === "dest") return `<div class="wz-in">${destPickerHTML(W)}
+      <input id="wz-dest" list="dest-list" placeholder="${t("Atau taip destinasi, cth. Hanoi")}" value="${esc(W.dest)}" autocomplete="off">${destDatalist()}${nav("dest")}</div>`;
     if (k === "date") return `<div class="wz-in">${calHTML(W)}<p class="wz-hint" id="wz-dhint">${W.start && W.end ? `<b>${nightsText(W.start, W.end)}</b> · ${shortDate(W.start)} → ${shortDate(W.end)}` : W.start ? t("Sekarang tekan tarikh balik.") : t("Tekan tarikh pergi.")}</p>
-      <div class="wz-row end"><button type="button" class="btn ghost sm" data-clear="date" ${W.start ? "" : "hidden"}>${t("Pilih semula")}</button><button type="button" class="btn primary" data-next="date" ${W.start && W.end ? "" : "disabled"}>${t("Seterusnya")}</button></div></div>`;
+      ${W.start ? `<div style="text-align:center"><button type="button" class="btn ghost sm" data-clear="date">${t("Pilih semula tarikh")}</button></div>` : ""}${nav("date", !!(W.start && W.end))}</div>`;
     if (k === "pax") return `<div class="wz-in"><div class="stepper"><span><b>${t("Dewasa")}</b><small>${t("12 tahun ke atas")}</small></span><div><button type="button" data-pax="adults:-1" aria-label="${t("Kurang")}">−</button><output>${W.adults}</output><button type="button" data-pax="adults:1" aria-label="${t("Tambah")}">+</button></div></div>
-      <div class="stepper"><span><b>${t("Kanak-kanak")}</b><small>${t("Bawah 12 tahun")}</small></span><div><button type="button" data-pax="kids:-1" aria-label="${t("Kurang")}">−</button><output>${W.kids}</output><button type="button" data-pax="kids:1" aria-label="${t("Tambah")}">+</button></div></div>
-      <div class="wz-row end"><button type="button" class="btn primary" data-next="pax">${t("Seterusnya")}</button></div></div>`;
-    if (k === "style") return `<div class="wz-in"><div class="chipset">${AI_STYLES.map(s => `<button type="button" class="pill${W.style === s ? " on" : ""}" data-style="${esc(s)}">${esc(t(s))}</button>`).join("")}</div></div>`;
-    if (k === "budget") return `<div class="wz-in"><div class="optlist">${AI_BUDGET.map(([l, d]) => `<button type="button" class="opt${W.budgetLevel === l ? " on" : ""}" data-blevel="${l}"><b>${t(l)}</b><small>${t(d)}</small></button>`).join("")}</div>
-      <div class="wz-row"><input id="wz-bud" type="number" min="0" inputmode="numeric" placeholder="${t("Atau isi jumlah RM (pilihan)")}" value="${W.budget || ""}"><button type="button" class="btn primary" data-next="budget" ${W.budgetLevel || W.budget ? "" : "disabled"}>${t("Seterusnya")}</button></div></div>`;
+      <div class="stepper"><span><b>${t("Kanak-kanak")}</b><small>${t("Bawah 12 tahun")}</small></span><div><button type="button" data-pax="kids:-1" aria-label="${t("Kurang")}">−</button><output>${W.kids}</output><button type="button" data-pax="kids:1" aria-label="${t("Tambah")}">+</button></div></div>${nav("pax")}</div>`;
+    if (k === "style") return `<div class="wz-in"><div class="chipset">${AI_STYLES.map(s => `<button type="button" class="pill${W.styles.includes(s) ? " on" : ""}" data-style="${esc(s)}" aria-pressed="${W.styles.includes(s)}">${W.styles.includes(s) ? "✓ " : ""}${esc(t(s))}</button>`).join("")}</div>
+      <p class="wz-hint">${W.styles.length ? t("{n} dipilih", { n: W.styles.length }) : t("Pilih satu atau lebih.")}</p>${nav("style", W.styles.length > 0)}</div>`;
+    if (k === "budget") return `<div class="wz-in"><div class="optlist">${AI_BUDGET.map(([l, d]) => `<button type="button" class="opt${W.budgetLevel === l ? " on" : ""}" data-blevel="${l}"><b>${W.budgetLevel === l ? "✓ " : ""}${t(l)}</b><small>${t(d)}</small></button>`).join("")}</div>
+      <input id="wz-bud" type="number" min="0" inputmode="numeric" placeholder="${t("Jumlah bajet RM (pilihan)")}" value="${W.budget || ""}">${nav("budget", !!(W.budgetLevel || W.budget))}</div>`;
     if (k === "extra") return `<div class="wz-in"><div class="chipset">${["Kurang berjalan", "Suka pantai", "Tempat bergambar", "Membeli-belah", "Makanan tempatan", "Muzium & sejarah", "Taman tema"].map(s => `<button type="button" class="pill${W.interests.includes(t(s)) ? " on" : ""}" data-int="${esc(t(s))}">${esc(t(s))}</button>`).join("")}</div>
       <textarea id="wz-int" rows="2" maxlength="400" placeholder="${t("Tulis apa-apa lagi, cth. ada warga emas, nak hotel ada dapur")}">${esc(W.interests)}</textarea>
-      <label class="chk"><input type="checkbox" id="wz-halal" ${W.halal ? "checked" : ""}>${t("Utamakan makanan halal & masa solat")}</label>
-      <div class="wz-row end"><button type="button" class="btn primary" data-next="extra">${t("Seterusnya")}</button></div></div>`;
+      <label class="chk"><input type="checkbox" id="wz-halal" ${W.halal ? "checked" : ""}>${t("Utamakan makanan halal & masa solat")}</label>${nav("extra")}</div>`;
     return "";
   }
   function summaryHTML() {
     const c = COUNTRIES[W.cc];
     return `${bot(t("Baik! Ini yang saya akan rancang:"))}<div class="wz-sum">
-      <div><span>${t("Destinasi")}</span><b>${esc(W.dest)}${c ? ` <small>· ${esc(c.n)}</small>` : ""}</b></div>
+      <div><span>${t("Destinasi")}</span><b>${esc(W.dest)}${c && !W.dest.includes(c.n) ? ` <small>· ${esc(c.n)}</small>` : ""}</b></div>
       <div><span>${t("Tarikh")}</span><b>${shortDate(W.start)} → ${shortDate(W.end)}</b><small>${nightsText(W.start, W.end)}</small></div>
-      <div><span>${t("Ahli")}</span><b>${Q[2].a()}</b></div>
-      <div><span>${t("Jenis trip")}</span><b>${esc(t(W.style))}</b></div>
-      <div><span>${t("Bajet")}</span><b>${esc(Q[4].a())}</b></div>
-      <div><span>${t("Permintaan")}</span><b>${esc(Q[5].a())}</b></div></div>
+      <div><span>${t("Ahli")}</span><b>${Q[2].a()}</b></div><div><span>${t("Jenis trip")}</span><b>${esc(styleText())}</b></div>
+      <div><span>${t("Bajet")}</span><b>${esc(Q[4].a())}</b></div><div><span>${t("Permintaan")}</span><b>${esc(Q[5].a())}</b></div></div>
       ${aiNotice("plan")}
       ${R.ai?.left_today != null && aiReady("plan") ? `<p class="small muted" style="margin:8px 0 0">${t("Baki AI hari ini: {n}", { n: R.ai.left_today })}${!R.user ? " · " + t("log masuk untuk had lebih tinggi") : ""}</p>` : ""}
       <p class="err small" id="wz-err" style="color:var(--danger);margin:8px 0 0" role="alert"></p>
-      <button type="button" class="btn primary wz-go" data-go ${aiReady("plan") ? "" : "disabled"}>${W.busy ? `<span class="spinner"></span> ${t("AI sedang merancang… (15–40 saat)")}` : `<span class="spark">✦</span> ${t("Rancang sekarang")}`}</button>`;
+      <button type="button" class="btn primary wz-go" data-go ${aiReady("plan") && !W.busy ? "" : "disabled"}>${W.busy ? `<span class="spinner"></span> ${t("AI sedang merancang… (15–40 saat)")}` : `<span class="spark">✦</span> ${t("Rancang sekarang")}`}</button>
+      ${W.busy ? "" : nav(null)}`;
+  }
+  /* ---- draf: hasil AI boleh diedit sebelum disimpan ---- */
+  const curOf = () => COUNTRIES[W.cc]?.cur || "MYR";
+  const money = (a, c) => (+a || 0) ? fmtCur(+a, c || curOf()) : `<span class="free">${t("Percuma")}</span>`;
+  function editRow(kind, di, ii, o) {
+    const id = `${kind}:${di}:${ii}`, ed = W.editing === id;
+    const title = kind === "stay" ? o.name : o.title, amt = kind === "stay" ? o.price_per_night : o.amount;
+    if (ed) return `<div class="dr edit" data-row="${id}">
+      ${kind === "item" ? `<input class="dr-time" type="time" value="${esc(o.time)}" aria-label="${t("Masa")}">` : ""}
+      <input class="dr-title" value="${esc(title)}" aria-label="${t("Nama")}">
+      ${kind === "item" ? `<input class="dr-place" value="${esc(o.place)}" placeholder="${t("Tempat")}" aria-label="${t("Tempat")}">` : ""}
+      <div class="dr-amt"><input type="number" min="0" step="any" value="${+amt || 0}" aria-label="${t("Harga")}"><span>${esc(o.currency || curOf())}${kind === "stay" ? " / " + t("malam") : ""}</span>${kind === "stay" ? `<input class="dr-n" type="number" min="1" value="${o.nights}" aria-label="${t("Malam")}"><span>${t("malam")}</span>` : ""}</div>
+      <div class="dr-btns"><button type="button" class="btn sm primary" data-save="${id}">${t("Simpan")}</button><button type="button" class="btn sm ghost" data-cancel>${t("Batal")}</button></div></div>`;
+    return `<div class="dr" data-row="${id}">${kind === "item" ? `<span class="dr-t num">${esc(o.time || "—")}</span>` : ""}<span class="dr-m"><b>${esc(title)}</b>${kind === "item" && o.place ? `<small>${esc(o.place)}</small>` : kind === "stay" ? `<small>${o.nights} ${t("malam")}</small>` : ""}</span>
+      <span class="dr-p num">${money(amt, o.currency)}</span><button type="button" class="ib" data-edit-row="${id}" aria-label="${t("Ubah")}">✎</button><button type="button" class="ib del" data-del-row="${id}" aria-label="${t("Buang")}">✕</button></div>`;
+  }
+  function draftHTML() {
+    const p = W.plan, tr = planToTrip(p, W.meta, W.cc), tt = C.totals(tr);
+    return `${bot(t("Siap! Ini draf trip anda. Semak dan ubah apa yang perlu sebelum simpan. Tekan ✎ untuk ubah, ✕ untuk buang."))}
+      <div class="draft">
+        <div class="draft-h"><div><span class="eyebrow">${t("Draf")}</span><input class="draft-name" id="dr-name" value="${esc(p.name)}" aria-label="${t("Nama trip")}"></div><div class="draft-tot"><small>${t("Anggaran")}</small><b class="num">${RM(tt.total)}</b><small>${RM(tt.total / C.pax(tr))} ${t("seorang")}</small></div></div>
+        ${p.stays?.length ? `<h4 class="eyebrow">${t("Penginapan")}</h4>${p.stays.map((s, i) => editRow("stay", 0, i, s)).join("")}` : ""}
+        ${p.fixed?.length ? `<h4 class="eyebrow">${t("Kos besar")}</h4>${p.fixed.map((f, i) => editRow("fixed", 0, i, f)).join("")}` : ""}
+        ${(p.days || []).map((d, di) => `<details class="dday" ${di < 2 ? "open" : ""}><summary><span class="dnum">${di + 1}</span><span>${esc(d.title)}<small>${C.fmtDate(new Date(parseD(W.start).getTime() + di * DAY_MS), false)} · ${d.items.length} ${t("aktiviti")}</small></span></summary>
+          ${d.items.map((x, ii) => editRow("item", di, ii, x)).join("") || `<p class="small muted">${t("Tiada aktiviti.")}</p>`}
+          <button type="button" class="btn sm ghost" data-add-item="${di}">+ ${t("Aktiviti")}</button></details>`).join("")}
+        ${p.notes ? `<p class="small" style="margin:10px 0 0"><b>${t("Nota")}:</b> ${esc(p.notes)}</p>` : ""}
+      </div>
+      <p class="err small" id="wz-err" style="color:var(--danger);margin:8px 0 0" role="alert"></p>
+      <button type="button" class="btn primary wz-go" data-save-trip>✓ ${t("Simpan trip ini")}</button>
+      <div class="wz-nav"><button type="button" class="btn ghost sm" data-back>← ${t("Ubah jawapan")}</button><button type="button" class="btn sm" data-regen ${aiReady("plan") ? "" : "disabled"}>↻ ${t("Jana semula")}</button></div>`;
   }
   function render() {
     let h = "";
+    const upto = Math.min(W.step, Q.length);
     for (let i = 0; i < Q.length; i++) {
-      if (i < W.step) h += `${bot(Q[i].q)}<button type="button" class="bub me" data-edit="${i}" title="${t("Tekan untuk ubah")}"><p>${esc(Q[i].a())}</p><span class="ed">${t("Ubah")}</span></button>`;
+      if (i < upto) h += `${bot(Q[i].q)}<button type="button" class="bub me" data-edit="${i}" title="${t("Tekan untuk ubah")}"><p>${esc(Q[i].a())}</p><span class="ed">${t("Ubah")}</span></button>`;
       else if (i === W.step) { h += bot(Q[i].q) + inputFor(Q[i].k); break; }
     }
-    if (W.step >= Q.length) h += summaryHTML();
-    host.innerHTML = `<div class="wz">${h}</div>`;
+    if (W.step === SUM) h += summaryHTML();
+    if (W.step === DRAFT && W.plan) h += draftHTML();
+    host.innerHTML = `<div class="wz">${h}</div>`; showTab(host);
     bind();
     const last = host.querySelector(".wz > :last-child"); last?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     const inp = host.querySelector("#wz-dest"); if (inp && !W.dest) setTimeout(() => inp.focus(), 60);
   }
   const advance = () => { W.step++; render(); };
+  const back = () => { W.editing = null; W.step = Math.max(0, W.step === DRAFT ? SUM : W.step - 1); render(); };
+  const rowOf = id => { const [k, di, ii] = id.split(":"); return k === "item" ? [W.plan.days[+di].items, +ii] : k === "stay" ? [W.plan.stays, +ii] : [W.plan.fixed, +ii]; };
   function bind() {
+    host.querySelectorAll("[data-back]").forEach(b => b.onclick = back);
     host.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { W.step = +b.dataset.edit; render(); });
-    host.querySelectorAll("[data-dest]").forEach(b => b.onclick = () => { const d = AI_DEST[+b.dataset.dest]; W.dest = d.dest; W.cc = d.cc; if (d.style && !W.style) W.style = d.style; advance(); });
+    host.querySelectorAll("[data-region]").forEach(b => b.onclick = () => { W.region = b.dataset.region; const v = host.querySelector("#wz-dest")?.value; render(); const inp = host.querySelector("#wz-dest"); if (inp && v != null) inp.value = v; });
+    host.querySelectorAll("[data-dpick]").forEach(b => b.onclick = () => { const d = pickedDest(b.dataset.dpick); W.dest = destFull(d); W.cc = d[1]; if (d[2] && !W.styles.includes(d[2])) W.styles.push(d[2]); advance(); });
     const di = host.querySelector("#wz-dest");
     if (di) di.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); host.querySelector('[data-next="dest"]').click(); } });
     host.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => { W.view = new Date(W.view.getFullYear(), W.view.getMonth() + +b.dataset.nav, 1); render(); });
-    host.querySelectorAll(".cal-g [data-d]").forEach(b => b.onclick = () => {
-      const k = b.dataset.d;
-      if (!W.start || W.end || k < W.start) { W.start = k; W.end = ""; }
-      else W.end = k;
-      render();
-    });
+    host.querySelectorAll(".cal-g [data-d]").forEach(b => b.onclick = () => { const k = b.dataset.d; if (!W.start || W.end || k < W.start) { W.start = k; W.end = ""; } else W.end = k; render(); });
     host.querySelector('[data-clear="date"]')?.addEventListener("click", () => { W.start = W.end = ""; render(); });
     host.querySelectorAll("[data-pax]").forEach(b => b.onclick = () => { const [k, d] = b.dataset.pax.split(":"); W[k] = Math.max(k === "adults" ? 1 : 0, Math.min(30, W[k] + +d)); render(); });
-    host.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { W.style = b.dataset.style; advance(); });
-    host.querySelectorAll("[data-blevel]").forEach(b => b.onclick = () => { W.budgetLevel = b.dataset.blevel; W.budget = +(host.querySelector("#wz-bud")?.value || 0); advance(); });
-    const bi = host.querySelector("#wz-bud"); if (bi) bi.addEventListener("input", () => { host.querySelector('[data-next="budget"]').disabled = !(W.budgetLevel || +bi.value); });
+    host.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { const s = b.dataset.style, i = W.styles.indexOf(s); if (i >= 0) W.styles.splice(i, 1); else W.styles.push(s); render(); });
+    host.querySelectorAll("[data-blevel]").forEach(b => b.onclick = () => { W.budgetLevel = W.budgetLevel === b.dataset.blevel ? "" : b.dataset.blevel; W.budget = +(host.querySelector("#wz-bud")?.value || 0); render(); });
+    const bi = host.querySelector("#wz-bud"); if (bi) bi.addEventListener("input", () => { W.budget = +bi.value || 0; host.querySelector('[data-next="budget"]').disabled = !(W.budgetLevel || W.budget); });
     host.querySelectorAll("[data-int]").forEach(b => b.onclick = () => { const ta = host.querySelector("#wz-int"), v = b.dataset.int; const parts = ta.value.split(/,\s*/).filter(Boolean); const i = parts.indexOf(v); if (i >= 0) parts.splice(i, 1); else parts.push(v); ta.value = parts.join(", "); b.classList.toggle("on", i < 0); });
     host.querySelectorAll("[data-next]").forEach(b => b.onclick = async () => {
       const k = b.dataset.next;
       if (k === "dest") {
         const v = host.querySelector("#wz-dest").value.trim(); if (!v) { host.querySelector("#wz-dest").focus(); return; }
-        if (v !== W.dest) { W.dest = v; W.cc = ""; const hit = AI_DEST.find(d => d.l.toLowerCase() === v.toLowerCase()); if (hit) { W.dest = hit.dest; W.cc = hit.cc; if (hit.style) W.style = hit.style; } }
-        if (/umrah|makkah|mekah|madinah/i.test(v)) { W.cc = "SA"; if (!W.style) W.style = "Umrah / ibadah"; }
+        if (v !== W.dest) { W.dest = v; W.cc = ""; const hit = findDest(v); if (hit) { W.dest = destFull(hit); W.cc = hit[1]; if (hit[2] && !W.styles.includes(hit[2])) W.styles.push(hit[2]); } }
+        if (/umrah|makkah|mekah|madinah/i.test(v)) { W.cc = "SA"; if (!W.styles.includes("Umrah / ibadah")) W.styles.push("Umrah / ibadah"); }
         if (!W.cc) { b.disabled = true; try { const g = await A.geocodeCity(W.dest); if (g && COUNTRIES[g.cc]) W.cc = g.cc; } catch (e) {} b.disabled = false; }
       }
-      if (k === "budget") { const v = +(host.querySelector("#wz-bud").value || 0); W.budget = v; if (!W.budgetLevel) W.budgetLevel = "Sederhana"; }
+      if (k === "budget") { W.budget = +(host.querySelector("#wz-bud").value || 0); if (!W.budgetLevel) W.budgetLevel = "Sederhana"; }
       if (k === "extra") { W.interests = host.querySelector("#wz-int").value.trim(); W.halal = host.querySelector("#wz-halal").checked; }
       advance();
     });
     host.querySelector("[data-go]")?.addEventListener("click", go);
+    host.querySelector("[data-regen]")?.addEventListener("click", go);
+    // draf
+    const nm = host.querySelector("#dr-name"); if (nm) nm.addEventListener("input", () => { W.plan.name = nm.value; });
+    host.querySelectorAll("[data-edit-row]").forEach(b => b.onclick = () => { W.editing = b.dataset.editRow; render(); host.querySelector(".dr.edit .dr-title")?.focus(); });
+    host.querySelectorAll("[data-cancel]").forEach(b => b.onclick = () => { W.editing = null; render(); });
+    host.querySelectorAll("[data-del-row]").forEach(b => b.onclick = () => { const [arr, i] = rowOf(b.dataset.delRow); arr.splice(i, 1); W.editing = null; render(); });
+    host.querySelectorAll("[data-save]").forEach(b => b.onclick = () => {
+      const id = b.dataset.save, row = host.querySelector(`.dr.edit[data-row="${id}"]`), [arr, i] = rowOf(id), o = arr[i], kind = id.split(":")[0];
+      const v = s => row.querySelector(s)?.value;
+      if (kind === "stay") { o.name = v(".dr-title") || o.name; o.price_per_night = +v(".dr-amt input") || 0; o.nights = Math.max(1, +v(".dr-n") || o.nights); }
+      else { o.title = v(".dr-title") || o.title; o.amount = +v(".dr-amt input") || 0; if (kind === "item") { o.time = v(".dr-time") || ""; o.place = v(".dr-place") || ""; arr.sort((a, b) => (a.time || "99").localeCompare(b.time || "99")); } }
+      W.editing = null; render();
+    });
+    host.querySelectorAll("[data-add-item]").forEach(b => b.onclick = () => { const d = W.plan.days[+b.dataset.addItem]; d.items.push({ time: "", title: t("Aktiviti baru"), place: "", cat: "ticket", amount: 0, currency: curOf(), per: "pax", book_early: false, hours: "", note: "" }); W.editing = `item:${b.dataset.addItem}:${d.items.length - 1}`; render(); host.querySelector(".dr.edit .dr-title")?.select(); });
+    host.querySelector("[data-save-trip]")?.addEventListener("click", saveTrip);
   }
   async function go() {
-    if (W.busy) return; const err = host.querySelector("#wz-err");
-    if (!aiReady("plan")) { err.textContent = R.ai?.reason || t("Ciri AI belum tersedia."); return; }
-    W.busy = true; render();
-    const cur = COUNTRIES[W.cc]?.cur || "MYR", days = Math.round((parseD(W.end) - parseD(W.start)) / DAY_MS) + 1;
+    if (W.busy) return;
+    if (!aiReady("plan")) { const e = host.querySelector("#wz-err"); if (e) e.textContent = R.ai?.reason || t("Ciri AI belum tersedia."); return; }
+    W.busy = true; W.step = SUM; render();
+    const cur = curOf(), days = Math.round((parseD(W.end) - parseD(W.start)) / DAY_MS) + 1;
     try {
-      const r = await A.api("ai_plan", { dest: W.dest, start: W.start, end: W.end, days, adults: W.adults, kids: W.kids, cur, style: W.style, budget_level: W.budgetLevel, budget: W.budget, interests: W.interests, halal: W.halal, from: "Kuala Lumpur" });
-      const tr = planToTrip(r.plan, Object.assign({}, r.meta, { start: W.start }), W.cc || "");
-      S.trips.push(tr); S.cur = tr.id; S.tab = "summary"; touch(tr);
-      setTimeout(() => { ensureGeo(tr); if (cur !== "MYR") updateRate(true); }, 50);
-      sheetForm.close(); refreshAI(); renderAll(); toast(t("Trip dirancang oleh AI. Semak dan ubah harga ikut keperluan."));
-    } catch (e) { W.busy = false; render(); host.querySelector("#wz-err").textContent = e.offline ? t("Tiada sambungan internet.") : e.message; refreshAI(); }
+      const r = await A.api("ai_plan", { dest: W.dest, start: W.start, end: W.end, days, adults: W.adults, kids: W.kids, cur, style: W.styles.join(", "), budget_level: W.budgetLevel, budget: W.budget, interests: W.interests, halal: W.halal, from: "Kuala Lumpur" });
+      W.plan = r.plan; W.meta = Object.assign({}, r.meta, { start: W.start, style: W.styles.join(", ") }); W.busy = false; W.step = DRAFT; W.editing = null; refreshAI(); render();
+    } catch (e) { W.busy = false; render(); const el = host.querySelector("#wz-err"); if (el) el.textContent = e.offline ? t("Tiada sambungan internet.") : e.message; refreshAI(); }
+  }
+  function saveTrip() {
+    const tr = planToTrip(W.plan, W.meta, W.cc || "");
+    S.trips.push(tr); S.cur = tr.id; S.tab = "plan"; R.dayIdx = 0; touch(tr);
+    setTimeout(() => { ensureGeo(tr); if (curOf() !== "MYR") updateRate(true); }, 50);
+    sheetForm.close(); renderAll(); toast(t("Trip disimpan. Semua masih boleh diubah: tekan mana-mana aktiviti, atau guna Tanya AI."));
   }
   render();
 }
@@ -1250,13 +1308,14 @@ const renderAll = () => render();
 
 function newTrip(mode) {
   mode = mode || (aiVisible() ? "ai" : "tpl");
-  const cOpts = Object.entries(COUNTRIES).map(([k, v]) => `<option value="${k}">${esc(v.n)}</option>`).join("");
+  const cOpts = countryOpts("", true);
   const body = `<div class="seg ntseg" id="nt-mode" data-val="${mode}">${[["ai", "✦ " + t("Rancang dengan AI")], ["tpl", t("Template")], ["blank", t("Trip kosong")]].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === mode}">${l}</button>`).join("")}</div>
     <div id="nt-ai" ${mode === "ai" ? "" : "hidden"}></div>
     <div id="nt-tpl" ${mode === "tpl" ? "" : "hidden"}><div class="tpl" style="margin-top:14px">${TEMPLATES.map(p => `<button type="button" data-tpl="${p.key}"><b>${esc(t(p.name))}</b><span>${esc(t(p.desc))}</span></button>`).join("")}</div></div>
     <div id="nt-blank" ${mode === "blank" ? "" : "hidden"}>
       <div class="form pair" style="margin-top:14px">
-        <label class="f full">${t("Destinasi")}<input id="n-dest" placeholder="${t("cth. Seoul, Korea")}"></label>
+        <div class="f full">${t("Pilih destinasi")}<div id="n-pick"></div></div>
+        <label class="f full">${t("Destinasi")}<input id="n-dest" list="dest-list" placeholder="${t("cth. Seoul, Korea")}" autocomplete="off">${destDatalist()}</label>
         <label class="f">${t("Negara")}<select id="n-country">${cOpts}</select></label>
         <label class="f">${t("Bajet (RM)")}<input id="n-bud" type="number" min="0" placeholder="${t("pilihan")}"></label>
         <div class="f full">${t("Tarikh pergi & balik")}<div id="n-cal"></div></div>
@@ -1266,7 +1325,7 @@ function newTrip(mode) {
       <p class="err small" id="n-err" style="color:var(--danger);margin:10px 0 0" role="alert"></p>
     </div>`;
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const B = { start: "", end: "", view: new Date(today.getFullYear(), today.getMonth(), 1) };
+  const B = { region: "pop", dest: "", start: "", end: "", view: new Date(today.getFullYear(), today.getMonth(), 1) };
   const f = sheet(t("Trip baru"), body, async f => {
     if (v$(f, "#nt-mode").dataset.val !== "blank") return false;
     const err = v$(f, "#n-err"); err.textContent = "";
@@ -1295,7 +1354,14 @@ function newTrip(mode) {
   drawCal();
   apply(mode);
   const dest = v$(f, "#n-dest"), cs = v$(f, "#n-country");
-  dest.addEventListener("change", async () => { try { const g = await A.geocodeCity(dest.value); if (g && COUNTRIES[g.cc]) cs.value = g.cc; } catch (e) {} });
+  const pickBox = v$(f, "#n-pick");
+  const drawPick = () => {
+    pickBox.innerHTML = destPickerHTML(B); showTab(pickBox);
+    pickBox.querySelectorAll("[data-region]").forEach(b => b.onclick = () => { B.region = b.dataset.region; drawPick(); });
+    pickBox.querySelectorAll("[data-dpick]").forEach(b => b.onclick = () => { const d = pickedDest(b.dataset.dpick); B.dest = dest.value = destFull(d); cs.value = d[1]; drawPick(); });
+  };
+  drawPick();
+  dest.addEventListener("change", async () => { B.dest = dest.value; const hit = findDest(dest.value); if (hit) { dest.value = B.dest = destFull(hit); cs.value = hit[1]; drawPick(); return; } try { const g = await A.geocodeCity(dest.value); if (g && COUNTRIES[g.cc]) cs.value = g.cc; } catch (e) {} });
   f.querySelectorAll("[data-tpl]").forEach(b => b.onclick = () => { const tr = C.fromTemplate(b.dataset.tpl); S.trips.push(tr); S.cur = tr.id; S.tab = "summary"; f.close(); touch(tr); tr.example = true; persist(); render(); toast(t("Template dimuatkan. Ubah harga ikut trip anda.")); });
 }
 /* ---------- Pembantu AI: guna AI untuk apa jua dalam trip ---------- */
@@ -1398,12 +1464,46 @@ function openAssistant(seed) {
     <div class="as-in"><textarea id="as-q" rows="2" maxlength="800" placeholder="${t("Minta apa sahaja, cth. tambah makan malam halal hari 2 pukul 8")}"></textarea><button type="button" class="btn primary" id="as-send" aria-label="${t("Hantar")}">${svg('<path d="M4 12 20 4l-6 16-2.5-6.5z"/>')}</button></div>
     <p class="small muted" style="margin:6px 0 0">${t("AI hanya mencadangkan. Tiada perubahan sehingga anda tekan Terima.")}${R.ai?.left_today != null ? " " + t("Baki AI hari ini: {n}", { n: R.ai.left_today }) : ""}</p></div>`, null, null);
   const logEl = v$(f, "#as-log"), q = v$(f, "#as-q"), send = v$(f, "#as-send");
+  // medan yang boleh diubah ikut jenis cadangan
+  const EDF = { add_item: ["day", "time", "title", "place", "amount"], update_item: ["time", "title", "place", "amount"], move_item: ["day"], add_day: ["title"], rename_day: ["day", "title"],
+    add_stay: ["title", "place", "nights", "amount"], add_fixed: ["title", "amount"], add_expense: ["title", "amount", "paid_by", "date"], add_member: ["title"], add_checklist: ["title"], set_notes: ["note"], set_budget: ["amount"], rename_trip: ["title"] };
+  const LBL = { day: "Hari", time: "Masa", title: "Nama", place: "Tempat", amount: "Harga", nights: "Malam", paid_by: "Dibayar oleh", date: "Tarikh", note: "Nota" };
+  const actOkLabel = m => { const n = m.actions.filter((_, j) => m.sel[j] !== false).length; return n === m.actions.length ? t("Terima") : t("Terima {n} dipilih", { n }); };
+  const fieldHTML = (a, k) => { const typ = k === "day" || k === "nights" || k === "amount" ? "number" : k === "time" ? "time" : k === "date" ? "date" : "text";
+    let v = a[k] ?? ""; if (k === "amount" && +v < 0) v = "";
+    return `<label class="${k === "title" || k === "place" || k === "note" ? "w" : ""}">${t(LBL[k])}${k === "amount" ? ` (${esc(a.currency || tr.cur)})` : ""}<input data-f="${k}" type="${typ}" ${typ === "number" ? 'min="0" step="any"' : ""} value="${esc(v)}"></label>`; };
+  function saveEdit(m) {
+    const row = logEl.querySelector(`.act-form[data-af="${log.indexOf(m)}:${m.edit}"]`), a = m.actions[m.edit];
+    if (row) row.querySelectorAll("[data-f]").forEach(inp => { const k = inp.dataset.f, v = inp.value.trim();
+      if (k === "day" || k === "nights") { if (v) a[k] = Math.max(1, Math.round(+v)); }
+      else if (k === "amount") a[k] = v === "" ? (a.type === "update_item" ? -1 : 0) : Math.max(0, +v);
+      else a[k] = v; });
+    m.edit = null;
+  }
+  function actsHTML(m, i) {
+    m.sel = m.sel || [];
+    const head = m.state === "done" ? t("Perubahan diterima") : m.state === "no" ? t("Perubahan diabaikan") : t("Cadangan perubahan") + ` <small class="muted">· ${t("tanda atau ubah dahulu")}</small>`;
+    const li = (a, j) => {
+      if (m.state) return m.sel[j] === false ? "" : `<li>${esc(describeAction(tr, a))}</li>`;
+      const on = m.sel[j] !== false, ed = m.edit === j, fl = EDF[a.type];
+      return `<li class="${on ? "" : "off"}"><label class="act"><input type="checkbox" data-sel="${i}:${j}" ${on ? "checked" : ""}><span>${esc(describeAction(tr, a))}</span></label>
+        ${fl ? `<button type="button" class="act-ed" data-aed="${i}:${j}" ${ed ? "data-open=1" : ""}>${ed ? "✓ " + t("Siap") : "✎ " + t("Ubah")}</button>` : ""}
+        ${ed ? `<div class="act-form" data-af="${i}:${j}">${fl.map(k => fieldHTML(a, k)).join("")}</div>` : ""}</li>`;
+    };
+    return `<div class="as-acts${m.state ? " " + m.state : ""}"><b>${head}</b><ul>${m.actions.map(li).join("")}</ul>
+      ${m.state ? "" : `<div class="as-btns"><button type="button" class="btn sm primary" data-ok="${i}">${actOkLabel(m)}</button><button type="button" class="btn sm" data-no="${i}">${t("Abaikan")}</button></div>`}</div>`;
+  }
   const draw = () => {
     logEl.innerHTML = log.length ? log.map((m, i) => m.role === "user" ? `<div class="bub me"><p>${esc(m.text)}</p></div>` :
-      `<div class="bub bot"><span class="bav">✦</span><div><p>${esc(m.text)}</p>${m.actions?.length ? `<div class="as-acts${m.state ? " " + m.state : ""}"><b>${m.state === "done" ? t("Perubahan diterima") : m.state === "no" ? t("Perubahan diabaikan") : t("Cadangan perubahan")}</b><ul>${m.actions.map(a => `<li>${esc(describeAction(tr, a))}</li>`).join("")}</ul>
-        ${m.state ? "" : `<div class="as-btns"><button type="button" class="btn sm primary" data-ok="${i}">${t("Terima")}</button><button type="button" class="btn sm" data-no="${i}">${t("Abaikan")}</button></div>`}</div>` : ""}</div></div>`).join("")
+      `<div class="bub bot"><span class="bav">✦</span><div><p>${esc(m.text)}</p>${m.actions?.length ? actsHTML(m, i) : ""}</div></div>`).join("")
       : `<div class="bub bot"><span class="bav">✦</span><p>${t("Saya boleh bantu apa sahaja untuk trip ini: tambah atau susun aktiviti, rekod belanja, semak bajet, buat senarai bawa, atau jawab soalan. Apa yang anda perlukan?")}</p></div>`;
-    logEl.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => { const m = log[+b.dataset.ok]; const n = applyActions(T(), m.actions); m.state = "done"; touch(); render(); draw(); toast(t("{n} perubahan dibuat", { n })); });
+    logEl.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => {
+      const m = log[+b.dataset.ok]; if (m.edit != null) saveEdit(m);
+      const pick = m.actions.filter((_, j) => m.sel[j] !== false); if (!pick.length) { toast(t("Tiada cadangan ditanda.")); return; }
+      const n = applyActions(T(), pick); m.state = "done"; touch(); render(); draw(); toast(t("{n} perubahan dibuat", { n }));
+    });
+    logEl.querySelectorAll("[data-sel]").forEach(c => c.onchange = () => { const [i, j] = c.dataset.sel.split(":").map(Number), m = log[i]; m.sel[j] = c.checked; c.closest("li").classList.toggle("off", !c.checked); const ok = logEl.querySelector(`[data-ok="${i}"]`); if (ok) ok.textContent = actOkLabel(m); });
+    logEl.querySelectorAll("[data-aed]").forEach(b => b.onclick = () => { const [i, j] = b.dataset.aed.split(":").map(Number), m = log[i], was = m.edit; if (was != null) saveEdit(m); m.edit = was === j ? null : j; draw(); });
     logEl.querySelectorAll("[data-no]").forEach(b => b.onclick = () => { log[+b.dataset.no].state = "no"; draw(); });
     logEl.scrollTop = logEl.scrollHeight;
   };
