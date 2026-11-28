@@ -160,8 +160,44 @@ case 'members': {
     $st = $pdo->prepare("SELECT u.id AS user_id, u.name, u.email, 'owner' AS role FROM trips t JOIN users u ON u.id = t.owner_id WHERE t.id = ?
         UNION ALL SELECT u.id, u.name, u.email, m.role FROM trip_members m JOIN users u ON u.id = m.user_id WHERE m.trip_id = ?");
     $st->execute([$id, $id]); $members = $st->fetchAll();
-    $st = $pdo->prepare('SELECT email, role FROM trip_invites WHERE trip_id = ?'); $st->execute([$id]);
-    out(['members' => $members, 'invites' => $st->fetchAll()]);
+    $st = $pdo->prepare('SELECT email, role FROM trip_invites WHERE trip_id = ?'); $st->execute([$id]); $invites = $st->fetchAll();
+    $tok = null;
+    if (trip_role($id, $u['id']) === 'owner') { $st = $pdo->prepare('SELECT edit_token FROM trips WHERE id = ?'); $st->execute([$id]); $tok = $st->fetchColumn() ?: null; }
+    out(['members' => $members, 'invites' => $invites, 'edit_token' => $tok]);
+}
+
+// Pautan jemputan edit: pemilik cipta / matikan
+case 'joinlink': {
+    $post(); $u = need_user(); $id = valid_id(str('id', 40)); need_role($id, $u['id'], ['owner']);
+    $tok = !empty(body()['on']) ? rand_id(18) : null;
+    db()->prepare('UPDATE trips SET edit_token = ? WHERE id = ?')->execute([$tok, $id]);
+    out(['token' => $tok]);
+}
+
+// Lihat ringkas trip daripada pautan jemputan (sebelum log masuk)
+case 'joinpeek': {
+    $tok = (string)($_GET['token'] ?? '');
+    if (!preg_match('/^[A-Za-z0-9_-]{10,40}$/', $tok)) fail(404, 'Pautan jemputan tidak sah.');
+    throttle('joinpeek', 60, 3600);
+    $st = db()->prepare('SELECT t.data, u.name FROM trips t JOIN users u ON u.id = t.owner_id WHERE t.edit_token = ?'); $st->execute([$tok]); $r = $st->fetch();
+    if (!$r) fail(404, 'Pautan jemputan tidak sah atau sudah dimatikan.');
+    $d = json_decode($r['data'], true) ?: [];
+    out(['trip' => ['name' => (string)($d['name'] ?? ''), 'dest' => (string)($d['dest'] ?? ''), 'start' => (string)($d['start'] ?? ''), 'days' => count($d['days'] ?? [])], 'owner' => (string)$r['name']]);
+}
+
+// Sertai trip sebagai ahli boleh edit melalui pautan jemputan
+case 'join': {
+    $post(); $u = need_user(); throttle('join', 30, 3600);
+    $tok = str('token', 40);
+    if (!preg_match('/^[A-Za-z0-9_-]{10,40}$/', $tok)) fail(404, 'Pautan jemputan tidak sah.');
+    $pdo = db(); $st = $pdo->prepare('SELECT id FROM trips WHERE edit_token = ?'); $st->execute([$tok]); $id = $st->fetchColumn();
+    if ($id === false) fail(404, 'Pautan jemputan tidak sah atau sudah dimatikan.');
+    $role = trip_role((string)$id, (int)$u['id']);
+    if ($role !== 'owner' && $role !== 'edit') {
+        $pdo->prepare('DELETE FROM trip_members WHERE trip_id = ? AND user_id = ?')->execute([$id, $u['id']]);
+        $pdo->prepare('INSERT INTO trip_members (trip_id, user_id, role) VALUES (?,?,?)')->execute([$id, $u['id'], 'edit']);
+    }
+    out(['id' => $id, 'role' => $role === 'owner' ? 'owner' : 'edit']);
 }
 
 case 'invite': {

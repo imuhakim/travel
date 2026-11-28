@@ -62,6 +62,13 @@ function migrate(PDO $pdo, string $driver): void {
     if (!is_file($dir . '/schema-v2.ok')) migrate_v2($pdo, $my);
     if (!is_file($dir . '/schema-v3.ok')) migrate_v3($pdo, $my);
     if (!is_file($dir . '/schema-v4.ok')) migrate_v4($pdo);
+    if (!is_file($dir . '/schema-v5.ok')) migrate_v5($pdo);
+}
+// v5: pautan jemputan edit (kawan buka pautan, log masuk, terus boleh edit)
+function migrate_v5(PDO $pdo): void {
+    try { $pdo->exec('ALTER TABLE trips ADD COLUMN edit_token VARCHAR(40) NULL'); } catch (Throwable $e) {}
+    try { $pdo->exec('CREATE INDEX idx_trips_edit_token ON trips (edit_token)'); } catch (Throwable $e) {}
+    @file_put_contents(jk_config()['data_dir'] . '/schema-v5.ok', date('c'));
 }
 // v4: alamat IP pada log AI (had harian untuk tetamu tanpa log masuk)
 function migrate_v4(PDO $pdo): void {

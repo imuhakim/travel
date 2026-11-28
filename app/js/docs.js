@@ -111,7 +111,7 @@ function detectItinerary(lines) { // "Day 1 / Hari 1" + baris bermula dengan mas
   });
   return days.filter(d => d.items.length);
 }
-const HEAD = { date: /^(tarikh|date|tgl|tanggal)$/i, day: /^(hari|day)$/i, time: /^(masa|time|waktu|jam)$/i, title: /^(aktiviti|activity|acara|program|tajuk|title|agenda)$/i, place: /^(tempat|lokasi|location|place|venue|alamat)$/i, cost: /^(kos|harga|cost|price|bayaran|amount|rm)$/i, note: /^(nota|note|notes|catatan|remark|remarks)$/i };
+const HEAD = { date: /^(tarikh|date|tgl|tanggal)\b/i, day: /^(hari|day)$/i, time: /^(masa|time|waktu|jam)\b/i, title: /^(aktiviti|activity|activities|acara|program|tajuk|title|agenda|itinerari|itinerary|perkara)\b/i, place: /^(tempat|lokasi|location|place|venue|alamat)\b/i, cost: /^(kos|harga|cost|price|bayaran|amount|rm|belanja|anggaran)\b/i, note: /^(nota|note|notes|catatan|remark|remarks)\b/i };
 function detectSheet(rows) {
   if (!rows.length) return [];
   let hi = rows.findIndex(r => r.filter(c => Object.values(HEAD).some(re => re.test(String(c).trim()))).length >= 2);
@@ -150,13 +150,13 @@ export function shrinkImage(file, max = 480) {
 }
 // Gambar tempat daripada Wikipedia (percuma, tanpa kunci)
 const wikiCache = new Map();
-export async function wikiThumb(q) {
-  if (!q) return null; const k = "jk.c.wiki." + q.toLowerCase();
+export async function wikiThumb(q, size = 480) {
+  if (!q) return null; const k = "jk.c.wiki." + (size !== 480 ? size + "." : "") + q.toLowerCase();
   if (wikiCache.has(k)) return wikiCache.get(k);
   try { const c = localStorage.getItem(k); if (c !== null) { const v = c === "" ? null : c; wikiCache.set(k, v); return v; } } catch (e) {}
   let url = null;
   try {
-    const s = await (await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=480`)).json();
+    const s = await (await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=${size}`)).json();
     const p = s.query && Object.values(s.query.pages)[0]; url = p?.thumbnail?.source || null;
   } catch (e) { return null; }
   wikiCache.set(k, url); try { localStorage.setItem(k, url || ""); } catch (e) {}
