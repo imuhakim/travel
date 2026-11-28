@@ -8,15 +8,17 @@ switch ($a) {
 case 'ai_status': {
     $u = current_user(); $cfg = ai_cfg();
     $why = ai_ready($cfg);
-    $left = null; if ($u && !$why) { $left = max(0, $cfg['per_user_day'] - ai_usage_now($u['id'])['user_today']); }
-    out(['available' => $why === null, 'reason' => $why, 'features' => $cfg['features'], 'left_today' => $left, 'model' => AI_MODELS[$cfg['model']]]);
+    $left = null;
+    if (!$why && $u) $left = max(0, $cfg['per_user_day'] - ai_usage_now($u['id'])['user_today']);
+    elseif (!$why && $cfg['guest']) $left = max(0, $cfg['per_ip_day'] - ai_usage_now(null, client_ip())['ip_today']);
+    out(['available' => $why === null, 'reason' => $why, 'guest' => $cfg['guest'], 'features' => $cfg['features'], 'left_today' => $left, 'model' => AI_MODELS[$cfg['model']]]);
 }
 
 case 'ai_extract': {
-    $post(); $u = need_user(); $cfg = ai_cfg();
+    $post(); $cfg = ai_cfg(); $uid = ai_user($cfg);
     if ($why = ai_ready($cfg)) fail(503, $why);
     if (!$cfg['features']['extract']) fail(403, 'Ciri AI baca dokumen tidak diaktifkan.');
-    ai_check_limits($cfg, $u['id']);
+    ai_check_limits($cfg, $uid);
     $f = $_FILES['file'] ?? null;
     if (!$f || $f['error'] !== UPLOAD_ERR_OK) fail(422, 'Fail tidak diterima.');
     if ($f['size'] > 10 * 1024 * 1024) fail(413, 'Fail terlalu besar untuk AI (maksimum 10 MB).');
@@ -29,15 +31,15 @@ case 'ai_extract': {
         . "Ekstrak HANYA maklumat yang benar-benar tertulis dalam dokumen. Jangan teka atau reka nombor penerbangan, PNR, nombor tempahan, harga atau tarikh. "
         . "Jika sesuatu medan tiada, isi dengan string kosong atau 0. Tarikh dalam format YYYY-MM-DD, masa HH:MM (24 jam). Kod lapangan terbang IATA 3 huruf. "
         . "'summary' ialah ringkasan 1-2 ayat dalam Bahasa Melayu tentang isi dokumen.";
-    $data = ai_call($u['id'], 'extract', $system, [$block, ['type' => 'text', 'text' => 'Ekstrak maklumat perjalanan daripada dokumen ini.']], schema_extract());
+    $data = ai_call($uid, 'extract', $system, [$block, ['type' => 'text', 'text' => 'Ekstrak maklumat perjalanan daripada dokumen ini.']], schema_extract());
     out(['result' => $data]);
 }
 
 case 'ai_plan': {
-    $post(); $u = need_user(); $cfg = ai_cfg();
+    $post(); $cfg = ai_cfg(); $uid = ai_user($cfg);
     if ($why = ai_ready($cfg)) fail(503, $why);
     if (!$cfg['features']['plan']) fail(403, 'Ciri AI perancang trip tidak diaktifkan.');
-    ai_check_limits($cfg, $u['id']);
+    ai_check_limits($cfg, $uid);
     $b = body();
     $dest = str('dest', 120); $from = str('from', 80) ?: 'Kuala Lumpur'; $start = str('start', 10);
     $days = max(1, min(14, (int)($b['days'] ?? 4))); $adults = max(1, min(30, (int)($b['adults'] ?? 2))); $kids = max(0, min(20, (int)($b['kids'] ?? 0)));
@@ -57,7 +59,7 @@ case 'ai_plan': {
     $req = "Destinasi: $dest\nBertolak dari: $from\nTarikh mula: " . ($start ?: 'belum ditetapkan') . "\nBilangan hari: $days\nAhli: $adults dewasa, $kids kanak-kanak\n"
         . "Jenis trip: " . ($style ?: 'percutian biasa') . "\nMata wang destinasi: $cur\n" . ($budget > 0 ? "Bajet keseluruhan: RM " . number_format($budget, 0) . "\n" : '')
         . ($interests !== '' ? "Minat / permintaan khas: $interests\n" : '') . "Hasilkan tepat $days hari dalam 'days'.";
-    $data = ai_call($u['id'], 'plan', $system, [['type' => 'text', 'text' => $req]], schema_plan($cur));
+    $data = ai_call($uid, 'plan', $system, [['type' => 'text', 'text' => $req]], schema_plan($cur));
     out(['plan' => $data, 'meta' => ['dest' => $dest, 'from' => $from, 'start' => $start, 'days' => $days, 'adults' => $adults, 'kids' => $kids, 'cur' => $cur, 'style' => $style, 'budget' => $budget]]);
 }
 

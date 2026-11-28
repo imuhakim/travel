@@ -28,18 +28,28 @@ function ai_cfg(): array {
         'per_user_day' => max(0, (int)setting('ai_per_user_day', '10')),
         'total_day' => max(0, (int)setting('ai_total_day', '200')),
         'month_usd' => max(0.0, (float)setting('ai_month_usd', '5')),
+        'guest' => setting('ai_guest', '1') === '1',
+        'per_ip_day' => max(0, (int)setting('ai_per_ip_day', '3')),
         'features' => ['extract' => setting('ai_f_extract', '1') === '1', 'plan' => setting('ai_f_plan', '1') === '1'],
     ];
 }
-function ai_usage_now(?int $uid = null): array {
+function ai_usage_now(?int $uid = null, string $ip = ''): array {
     $day = strtotime('today'); $month = strtotime(date('Y-m-01'));
     $q = fn(string $sql, array $p) => (function () use ($sql, $p) { $st = db()->prepare($sql); $st->execute($p); return $st->fetchColumn(); })();
     return [
         'user_today' => $uid ? (int)$q('SELECT COUNT(*) FROM ai_usage WHERE user_id = ? AND ts >= ? AND ok = 1', [$uid, $day]) : 0,
+        'ip_today' => $ip !== '' ? (int)$q('SELECT COUNT(*) FROM ai_usage WHERE user_id = 0 AND ip = ? AND ts >= ? AND ok = 1', [$ip, $day]) : 0,
         'total_today' => (int)$q('SELECT COUNT(*) FROM ai_usage WHERE ts >= ? AND ok = 1', [$day]),
         'month_usd' => (float)$q('SELECT COALESCE(SUM(cost_usd),0) FROM ai_usage WHERE ts >= ?', [$month]),
         'month_calls' => (int)$q('SELECT COUNT(*) FROM ai_usage WHERE ts >= ?', [$month]),
     ];
+}
+// Pengguna AI: log masuk, atau tetamu jika dibenarkan superadmin (uid 0, dihadkan ikut IP)
+function ai_user(array $cfg): int {
+    $u = current_user();
+    if ($u) return (int)$u['id'];
+    if (!$cfg['guest']) fail(401, 'Sila log masuk untuk guna AI.');
+    return 0;
 }
 function ai_ready(array $cfg): ?string {
     if (!$cfg['enabled']) return 'Ciri AI belum diaktifkan oleh pentadbir.';
@@ -48,8 +58,9 @@ function ai_ready(array $cfg): ?string {
     return null;
 }
 function ai_check_limits(array $cfg, int $uid): void {
-    $u = ai_usage_now($uid);
-    if ($u['user_today'] >= $cfg['per_user_day']) fail(429, "Had AI harian anda ({$cfg['per_user_day']} kali) sudah dicapai. Cuba lagi esok.");
+    $u = ai_usage_now($uid, $uid ? '' : client_ip());
+    if ($uid && $u['user_today'] >= $cfg['per_user_day']) fail(429, "Had AI harian anda ({$cfg['per_user_day']} kali) sudah dicapai. Cuba lagi esok.");
+    if (!$uid && $u['ip_today'] >= $cfg['per_ip_day']) fail(429, "Had AI harian tanpa log masuk ({$cfg['per_ip_day']} kali) sudah dicapai. Log masuk untuk had yang lebih tinggi, atau cuba lagi esok.");
     if ($u['total_today'] >= $cfg['total_day']) fail(429, 'Had AI harian sistem sudah dicapai. Cuba lagi esok.');
     if ($u['month_usd'] >= $cfg['month_usd']) fail(429, 'Had kos AI bulanan sudah dicapai. Hubungi pentadbir.');
 }
@@ -66,8 +77,8 @@ function ai_cost(string $model, int $in, int $out): float {
     return round($in / 1e6 * $pi + $out / 1e6 * $po, 6);
 }
 function ai_log(int $uid, string $kind, string $model, int $in, int $out, bool $ok, string $err = ''): void {
-    db()->prepare('INSERT INTO ai_usage (user_id, kind, model, input_tokens, output_tokens, cost_usd, ok, error, ts) VALUES (?,?,?,?,?,?,?,?,?)')
-        ->execute([$uid, $kind, $model, $in, $out, ai_cost($model, $in, $out), $ok ? 1 : 0, mb_substr($err, 0, 255), time()]);
+    db()->prepare('INSERT INTO ai_usage (user_id, kind, model, input_tokens, output_tokens, cost_usd, ok, error, ip, ts) VALUES (?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$uid, $kind, $model, $in, $out, ai_cost($model, $in, $out), $ok ? 1 : 0, mb_substr($err, 0, 255), client_ip(), time()]);
 }
 function ai_pause(string $reason): void { set_setting('ai_paused', mb_substr($reason, 0, 200) . ' (' . date('d/m H:i') . ')'); }
 

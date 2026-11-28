@@ -1084,12 +1084,12 @@ function editExp(id, preset = {}) {
 const AI_STYLES = ["Keluarga", "Umrah / ibadah", "Bajet / backpacker", "Selesa", "Mewah", "Bulan madu", "Rombongan pejabat", "Alam semula jadi", "Makan-makan", "Membeli-belah", "Sejarah & budaya"];
 function aiNotice(feature) {
   const a = R.ai;
-  if (!R.user) return `<div class="tip">${svg(I.users)}<span>${t("Log masuk untuk guna AI. Akaun percuma.")}</span><button type="button" class="btn sm primary" data-act="account" style="margin-left:auto">${t("Log masuk")}</button></div>`;
+  if (!R.user && !(a && a.guest)) return `<div class="tip">${svg(I.users)}<span>${t("Log masuk untuk guna AI. Akaun percuma.")}</span><button type="button" class="btn sm primary" data-act="account" style="margin-left:auto">${t("Log masuk")}</button></div>`;
   if (!a || !a.available) return `<div class="tip warn">${svg(I.info)}<span>${esc(a?.reason || t("Ciri AI belum tersedia."))}</span></div>`;
   if (!a.features?.[feature]) return `<div class="tip warn">${svg(I.info)}<span>${t("Ciri AI ini tidak diaktifkan oleh pentadbir.")}</span></div>`;
   return "";
 }
-const aiReady = feature => !!(R.user && R.ai?.available && R.ai.features?.[feature]);
+const aiReady = feature => !!(R.ai?.available && R.ai.features?.[feature] && (R.user || R.ai.guest));
 function planToTrip(plan, m, cc) {
   const c = COUNTRIES[cc], cur = m.cur;
   const tr = C.migrate({
@@ -1109,7 +1109,7 @@ function newTrip(mode) {
     <div id="nt-tpl" ${mode === "tpl" ? "" : "hidden"}><div class="tpl" style="margin-top:14px">${TEMPLATES.map(p => `<button type="button" data-tpl="${p.key}"><b>${esc(t(p.name))}</b><span>${esc(t(p.desc))}</span></button>`).join("")}</div></div>
     <div id="nt-form" ${mode === "tpl" ? "hidden" : ""}>
       <p class="small muted nt-ai" style="margin:14px 0 0" ${mode === "ai" ? "" : "hidden"}>${t("Isi destinasi, tarikh, berapa hari dan jenis trip. AI akan rancang penginapan, kos besar dan aktiviti setiap hari, lengkap dengan anggaran harga. Anda boleh ubah semuanya selepas itu.")}</p>
-      <div class="nt-ai" ${mode === "ai" ? "" : "hidden"} style="margin-top:12px">${aiNotice("plan")}</div>
+      <div class="nt-ai" ${mode === "ai" ? "" : "hidden"} style="margin-top:12px">${aiNotice("plan")}${aiReady("plan") && R.ai?.left_today != null ? `<p class="small muted" style="margin:0">${t("Baki AI hari ini: {n}", { n: R.ai.left_today })}${!R.user ? " · " + t("log masuk untuk had lebih tinggi") : ""}</p>` : ""}</div>
       <div class="form pair" style="margin-top:12px">
         <label class="f full">${t("Destinasi")}<input id="n-dest" placeholder="${t("cth. Seoul, Korea")}"></label>
         <label class="f">${t("Negara")}<select id="n-country">${cOpts}</select></label>
@@ -1134,7 +1134,7 @@ function newTrip(mode) {
       const tr = C.blankTrip(Object.assign({}, base, { country: cc, cur }));
       S.trips.push(tr); S.cur = tr.id; S.tab = "summary"; setTimeout(() => { ensureGeo(tr); if (cur !== "MYR") updateRate(true); }, 50); return;
     }
-    if (!aiReady("plan")) { err.textContent = R.user ? (R.ai?.reason || t("Ciri AI belum tersedia.")) : t("Log masuk untuk guna AI."); return false; }
+    if (!aiReady("plan")) { err.textContent = R.ai?.reason || (R.user || R.ai?.guest ? t("Ciri AI belum tersedia.") : t("Log masuk untuk guna AI.")); return false; }
     const btn = f.querySelector('button[type="submit"]'); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> ${t("AI sedang merancang…")}`;
     try {
       const style = v$(f, "#n-style").querySelector('[aria-pressed="true"]')?.dataset.v || "";

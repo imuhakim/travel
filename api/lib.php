@@ -61,6 +61,12 @@ function migrate(PDO $pdo, string $driver): void {
     if (!is_file($dir . '/schema-v1.ok')) migrate_v1($pdo, $my);
     if (!is_file($dir . '/schema-v2.ok')) migrate_v2($pdo, $my);
     if (!is_file($dir . '/schema-v3.ok')) migrate_v3($pdo, $my);
+    if (!is_file($dir . '/schema-v4.ok')) migrate_v4($pdo);
+}
+// v4: alamat IP pada log AI (had harian untuk tetamu tanpa log masuk)
+function migrate_v4(PDO $pdo): void {
+    try { $pdo->exec("ALTER TABLE ai_usage ADD COLUMN ip VARCHAR(64) NOT NULL DEFAULT ''"); } catch (Throwable $e) {}
+    @file_put_contents(jk_config()['data_dir'] . '/schema-v4.ok', date('c'));
 }
 // v3: tetapan aplikasi (termasuk kunci AI tersulit) dan log penggunaan AI
 function migrate_v3(PDO $pdo, bool $my): void {

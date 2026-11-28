@@ -174,7 +174,7 @@ case 'admin_system': {
 case 'admin_ai_get': {
     need_admin(); require_once __DIR__ . '/ai_lib.php';
     $cfg = ai_cfg(); $use = ai_usage_now();
-    $st = $pdo->query('SELECT a.kind, a.model, a.input_tokens, a.output_tokens, a.cost_usd, a.ok, a.error, a.ts, u.email FROM ai_usage a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT 30');
+    $st = $pdo->query('SELECT a.kind, a.model, a.input_tokens, a.output_tokens, a.cost_usd, a.ok, a.error, a.ts, a.ip, a.user_id, u.email FROM ai_usage a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT 30');
     out(['cfg' => $cfg, 'usage' => $use, 'recent' => $st->fetchAll(), 'models' => AI_MODELS]);
 }
 
@@ -183,7 +183,8 @@ case 'admin_ai_set': {
     $b = body(); $changed = [];
     if (array_key_exists('enabled', $b)) { set_setting('ai_enabled', !empty($b['enabled']) ? '1' : '0'); $changed[] = 'enabled=' . (!empty($b['enabled']) ? 1 : 0); }
     if (isset($b['model']) && array_key_exists((string)$b['model'], AI_MODELS)) { set_setting('ai_model', (string)$b['model']); $changed[] = 'model'; }
-    foreach (['per_user_day' => [0, 1000], 'total_day' => [0, 100000]] as $k => [$lo, $hi]) if (isset($b[$k])) { set_setting('ai_' . $k, (string)max($lo, min($hi, (int)$b[$k]))); $changed[] = $k; }
+    if (array_key_exists('guest', $b)) { set_setting('ai_guest', !empty($b['guest']) ? '1' : '0'); $changed[] = 'guest=' . (!empty($b['guest']) ? 1 : 0); }
+    foreach (['per_user_day' => [0, 1000], 'total_day' => [0, 100000], 'per_ip_day' => [0, 1000]] as $k => [$lo, $hi]) if (isset($b[$k])) { set_setting('ai_' . $k, (string)max($lo, min($hi, (int)$b[$k]))); $changed[] = $k; }
     if (isset($b['month_usd'])) { set_setting('ai_month_usd', (string)max(0, min(10000, round((float)$b['month_usd'], 2)))); $changed[] = 'month_usd'; }
     foreach (['extract', 'plan'] as $f) if (array_key_exists('f_' . $f, $b)) { set_setting('ai_f_' . $f, !empty($b['f_' . $f]) ? '1' : '0'); $changed[] = 'f_' . $f; }
     if (array_key_exists('api_key', $b)) {

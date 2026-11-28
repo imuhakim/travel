@@ -191,11 +191,13 @@ async function viewAI() {
     </div>
     <div class="two">
       <form class="card" id="aif"><h3>Tetapan</h3>
-        <div class="switch"><div><b>Aktifkan AI</b><small>Hanya pengguna yang log masuk boleh guna AI.</small></div><label class="tog"><input type="checkbox" id="ai-en" ${c.enabled ? "checked" : ""}><span></span></label></div>
+        <div class="switch"><div><b>Aktifkan AI</b><small>Kunci API ini digunakan untuk semua pengguna app.</small></div><label class="tog"><input type="checkbox" id="ai-en" ${c.enabled ? "checked" : ""}><span></span></label></div>
+        <div class="switch"><div><b>Benarkan tanpa log masuk</b><small>Sesiapa yang buka app boleh guna AI, dihadkan ikut peranti/IP sehari. Jika dimatikan, hanya pengguna berdaftar.</small></div><label class="tog"><input type="checkbox" id="ai-guest" ${c.guest ? "checked" : ""}><span></span></label></div>
         <div class="switch"><div><b>Baca PDF imbasan & gambar tiket</b><small>Untuk fail yang tidak dapat dibaca secara automatik.</small></div><label class="tog"><input type="checkbox" id="ai-fx" ${c.features.extract ? "checked" : ""}><span></span></label></div>
         <div class="switch"><div><b>Perancang trip AI</b><small>Pengguna isi destinasi, tarikh, jenis trip dan hari; AI rancang semuanya.</small></div><label class="tog"><input type="checkbox" id="ai-fp" ${c.features.plan ? "checked" : ""}><span></span></label></div>
         <div class="formgrid" style="margin-top:14px">
-          <label class="f">Had seorang sehari<input id="ai-pu" type="number" min="0" value="${c.per_user_day}"></label>
+          <label class="f">Had pengguna berdaftar sehari<input id="ai-pu" type="number" min="0" value="${c.per_user_day}"></label>
+          <label class="f">Had tetamu sehari (setiap IP)<input id="ai-pi" type="number" min="0" value="${c.per_ip_day}"></label>
           <label class="f">Had keseluruhan sehari<input id="ai-td" type="number" min="0" value="${c.total_day}"></label>
           <label class="f">Had kos bulanan (USD)<input id="ai-mu" type="number" step="0.5" min="0" value="${c.month_usd}"><small>AI berhenti bila had dicapai.</small></label>
           <label class="f">Model<select id="ai-model">${Object.entries(d.models).map(([k, n]) => `<option value="${k}"${k === c.model ? " selected" : ""}>${n}</option>`).join("")}</select></label>
@@ -209,9 +211,9 @@ async function viewAI() {
         <p class="small muted">Butang Uji kunci hanya mengira token dan tidak menggunakan kredit. Jika API melaporkan kredit habis atau had kadar, AI akan dijeda automatik.</p></div>
     </div>
     <div class="card" style="margin-top:14px"><h3>Penggunaan terkini</h3>${d.recent.length ? `<div class="tbl-card" style="box-shadow:none;outline:0"><table class="adm"><thead><tr><th>Masa</th><th>Pengguna</th><th>Ciri</th><th class="n">Token masuk</th><th class="n">Token keluar</th><th class="n">Kos</th><th>Status</th></tr></thead><tbody>
-      ${d.recent.map(r => `<tr><td>${fmtDT(+r.ts)}</td><td>${esc(r.email || "—")}</td><td>${r.kind === "plan" ? "Perancang trip" : "Baca dokumen"}</td><td class="n">${(+r.input_tokens).toLocaleString()}</td><td class="n">${(+r.output_tokens).toLocaleString()}</td><td class="n">${usd(r.cost_usd)}</td><td>${+r.ok ? `<span class="badge ok">OK</span>` : `<span class="badge bad">${esc(r.error)}</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">Belum ada penggunaan.</p>`}</div>`;
+      ${d.recent.map(r => `<tr><td>${fmtDT(+r.ts)}</td><td>${r.email ? esc(r.email) : `Tetamu<small>${esc(r.ip || "")}</small>`}</td><td>${r.kind === "plan" ? "Perancang trip" : "Baca dokumen"}</td><td class="n">${(+r.input_tokens).toLocaleString()}</td><td class="n">${(+r.output_tokens).toLocaleString()}</td><td class="n">${usd(r.cost_usd)}</td><td>${+r.ok ? `<span class="badge ok">OK</span>` : `<span class="badge bad">${esc(r.error)}</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">Belum ada penggunaan.</p>`}</div>`;
   $("#aif").onsubmit = async e => { e.preventDefault();
-    try { await api("admin_ai_set", { enabled: $("#ai-en").checked, f_extract: $("#ai-fx").checked, f_plan: $("#ai-fp").checked, per_user_day: +$("#ai-pu").value, total_day: +$("#ai-td").value, month_usd: +$("#ai-mu").value, model: $("#ai-model").value }); toast("Tetapan AI disimpan"); go("ai"); } catch (er) { toast(er.message); } };
+    try { await api("admin_ai_set", { enabled: $("#ai-en").checked, guest: $("#ai-guest").checked, per_ip_day: +$("#ai-pi").value, f_extract: $("#ai-fx").checked, f_plan: $("#ai-fp").checked, per_user_day: +$("#ai-pu").value, total_day: +$("#ai-td").value, month_usd: +$("#ai-mu").value, model: $("#ai-model").value }); toast("Tetapan AI disimpan"); go("ai"); } catch (er) { toast(er.message); } };
   $("#kf").onsubmit = async e => { e.preventDefault(); const k = $("#ai-key").value.trim(); if (!k) return;
     try { await api("admin_ai_set", { api_key: k }); toast("Kunci disimpan"); go("ai"); } catch (er) { toast(er.message); } };
   $("#kt")?.addEventListener("click", async () => { const b = $("#kt"); b.disabled = true; b.textContent = "Menguji…";
