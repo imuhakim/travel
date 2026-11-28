@@ -1,7 +1,7 @@
-import { CATS, CURS, COUNTRIES, TEMPLATES, REGIONS, DESTS, destFull } from "./data.js";
-import * as C from "./core.js";
-import * as A from "./api.js";
-import * as Dk from "./docs.js";
+import { CATS, CURS, COUNTRIES, TEMPLATES, REGIONS, DESTS, destFull } from "./data.js?v=13";
+import * as C from "./core.js?v=13";
+import * as A from "./api.js?v=13";
+import * as Dk from "./docs.js?v=13";
 const { t, esc, uid, RM, RM2, fmtCur } = C;
 
 /* ================= state ================= */

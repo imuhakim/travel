@@ -1,7 +1,7 @@
 // Service worker: app boleh dibuka tanpa internet. API sendiri tidak di-cache.
-const V = "jk-v12";
-const SHELL = ["./", "index.html", "css/app.css?v=11", "js/app.js?v=12", "js/core.js", "js/data.js", "js/api.js", "js/i18n.js", "js/docs.js", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+const V = "jk-v13";
+const SHELL = ["./", "index.html", "css/app.css?v=13", "js/app.js?v=13", "js/core.js?v=13", "js/data.js?v=13", "js/api.js?v=13", "js/i18n.js?v=13", "js/docs.js?v=13", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png"];
+self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
@@ -11,7 +11,8 @@ self.addEventListener("fetch", e => {
   const isTile = /tile\.openstreetmap\.org/.test(u.host);
   if (!isStatic && !isTile) return;
   if (u.origin === location.origin) { // rangkaian dahulu, fallback cache
-    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(V).then(x => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request).then(r => r || caches.match("index.html"))));
+    const req = e.request.mode === "navigate" ? e.request : new Request(e.request, { cache: "no-cache" }); // sentiasa semak versi terbaru di pelayan
+    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(V).then(x => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request).then(r => r || caches.match("index.html"))));
   } else { // CDN & jubin peta: cache dahulu
     e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => { if (res.ok || res.type === "opaque") { const c = res.clone(); caches.open(isTile ? V + "-tiles" : V).then(x => x.put(e.request, c)); } return res; })));
   }

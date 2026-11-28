@@ -7,6 +7,10 @@ AddType application/manifest+json .webmanifest
   <FilesMatch "(sw\.js|index\.html)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
+  # Kod app: sentiasa semak dengan pelayan (304 jika tiada perubahan) supaya modul tidak bercampur versi
+  <FilesMatch "\.(js|css|webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
 </IfModule>
 <IfModule mod_rewrite.c>
   RewriteEngine On
