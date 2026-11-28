@@ -70,7 +70,7 @@ export const EN = {
   "Akaun dicipta. Selamat datang!":"Account created. Welcome!","Selamat kembali, {n}":"Welcome back, {n}","Tiada sambungan internet.":"No internet connection.",
   "orang":"people","Kos hari":"Day cost","Jumlah anggaran":"Estimated total","Kadar":"Rate","bahagi kos":"cost split","Disalin. Tampal dalam WhatsApp":"Copied. Paste into WhatsApp","Salin teks":"Copy text","Pilih semua teks di atas dan salin.":"Select all the text above and copy it.",
   "Aktiviti harian":"Daily activities","Tempahan":"Booking",
-  "Tema":"Theme","Terang":"Light","Gelap":"Dark","Ikut peranti":"System","Pasang app di telefon":"Install app on phone","Tentang JalanKira":"About JalanKira",
+  "Tema":"Theme","Terang":"Light","Gelap":"Dark","Ikut peranti":"System","Pasang app di telefon":"Install app on phone","Tentang JalanBersama":"About JalanBersama",
   "Ringkasan disalin. Tampal dalam WhatsApp":"Summary copied. Paste into WhatsApp","Kod sandaran disalin":"Backup code copied","Pautan disalin":"Link copied","Trip diimport":"Trip imported","Kod tidak sah. Salin semula kod sandaran penuh.":"Invalid code. Copy the full backup code again.","Trip disalin":"Trip duplicated","(salinan)":"(copy)",
   "Tekan lagi untuk sahkan":"Tap again to confirm","Trip dipadam":"Trip deleted","Anda telah log keluar":"You've signed out","Menyegerak…":"Syncing…","Pautan dimatikan":"Link turned off","Hari disalin":"Day duplicated","Hari dibuang":"Day removed","Tekan lagi untuk buang":"Tap again to remove",
   "Ahli ini ada rekod belanja. Ubah rekod dahulu.":"This member has expenses. Edit those first.","{n} perkara ditambah":"{n} items added","Senarai sudah lengkap":"List is already complete","Trip disalin ke senarai anda":"Trip copied to your list",

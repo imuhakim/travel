@@ -1154,7 +1154,7 @@ function doPrint() {
     ${tr.stays.length ? `<h2>${t("Penginapan")}</h2><table>${tr.stays.map(s => `<tr><td>${esc(s.name)}<br><small>${esc(s.place || "")} ${s.ref ? "· " + esc(s.ref) : ""}</small></td><td>${s.nights} ${t("malam")}</td><td class="n">${RM(C.stayRM(tr, s))}</td></tr>`).join("")}</table>` : ""}
     ${tr.fixed.length ? `<h2>${t("Kos besar & tetap")}</h2><table>${tr.fixed.map(f => `<tr><td>${esc(f.title)}${f.ref ? " · " + esc(f.ref) : ""}</td><td class="n">${RM(C.lineRM(tr, f))}</td></tr>`).join("")}</table>` : ""}
     ${tr.days.map((d, i) => `<div class="day"><h2>${t("Hari")} ${i + 1}: ${esc(d.title)} — ${C.dayDate(tr, i)}</h2><table>${d.items.map(x => `<tr><td style="width:50px">${esc(x.time || "")}</td><td>${esc(x.title)}${x.place ? `<br><small>${esc(x.place)}</small>` : ""}${x.ref ? `<br><small>${t("Tempahan")}: ${esc(x.ref)}</small>` : ""}${x.note ? `<br><small>${esc(x.note)}</small>` : ""}</td><td class="n">${C.lineRM(tr, x) ? RM(C.lineRM(tr, x)) : "—"}</td></tr>`).join("")}<tr><td></td><td><b>${t("Kos hari")}</b></td><td class="n"><b>${RM(tt.days[i])}</b></td></tr></table></div>`).join("")}
-    <p style="margin-top:16pt;color:#666;font-size:9pt">JalanKira · travel.jagung.my</p>`;
+    <p style="margin-top:16pt;color:#666;font-size:9pt">JalanBersama · travel.jagung.my</p>`;
   setTimeout(() => window.print(), 50);
 }
 let toastT; function toast(m) { clearTimeout(toastT); let el = document.querySelector(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); } el.textContent = m; toastT = setTimeout(() => el.remove(), 2600); }
@@ -1167,7 +1167,7 @@ function toggleMenu(force) {
     <button data-act="theme">${svg(I.moon)}${t("Tema")}: ${t({ light: "Terang", dark: "Gelap" }[S.prefs.theme] || "Ikut peranti")}</button>
     <button data-act="print">${svg(I.print)}${t("Cetak / simpan PDF")}</button><hr>
     <button data-act="install" ${R.installEvt ? "" : "hidden"}>${svg(I.plus)}${t("Pasang app di telefon")}</button>
-    <button data-act="about">${svg(I.info)}${t("Tentang JalanKira")}</button>`;
+    <button data-act="about">${svg(I.info)}${t("Tentang JalanBersama")}</button>`;
 }
 
 /* ================= events ================= */
@@ -1236,7 +1236,7 @@ document.addEventListener("click", e => {
     "lang": () => { S.prefs.lang = S.prefs.lang === "en" ? "ms" : "en"; C.setLang(S.prefs.lang); persist(); toggleMenu(false); render(); },
     "theme": () => { S.prefs.theme = { undefined: "dark", "": "dark", dark: "light", light: "" }[S.prefs.theme ?? ""]; applyTheme(); persist(); toggleMenu(true); },
     "install": async () => { toggleMenu(false); if (R.installEvt) { R.installEvt.prompt(); R.installEvt = null; } },
-    "about": () => { toggleMenu(false); sheet(t("Tentang JalanKira"), `<p>${t("Rancang trip DIY hari demi hari dan kira kos dalam RM. Percuma.")}</p><p class="small muted">${t("Data peta © OpenStreetMap. Cuaca: Open-Meteo. Waktu solat: Aladhan. Kadar tukaran: Frankfurter (ECB) / ExchangeRate-API. Semua harga dalam template ialah anggaran.")}</p><p class="small muted">${t("Pasang di telefon: buka menu pelayar dan pilih 'Tambah ke skrin utama'.")}</p>`, null, null); }
+    "about": () => { toggleMenu(false); sheet(t("Tentang JalanBersama"), `<p>${t("Rancang trip DIY hari demi hari dan kira kos dalam RM. Percuma.")}</p><p class="small muted">${t("Data peta © OpenStreetMap. Cuaca: Open-Meteo. Waktu solat: Aladhan. Kadar tukaran: Frankfurter (ECB) / ExchangeRate-API. Semua harga dalam template ialah anggaran.")}</p><p class="small muted">${t("Pasang di telefon: buka menu pelayar dan pilih 'Tambah ke skrin utama'.")}</p>`, null, null); }
   };
   const editActs = ["edit-item", "add-item", "add-day", "day-up", "day-down", "day-del", "sort-day", "dup-day", "edit-stay", "add-stay", "edit-fixed", "add-fixed", "edit-exp", "add-exp", "del-member", "del-check", "regen-check", "geo-all", "done-item", "import", "rate-auto", "edit-flight", "add-flight", "edit-notes", "import-doc", "upload-doc", "del-doc", "reparse-doc", "mark-paid", "del-transfer", "attach-doc"];
   if (ro && editActs.includes(act)) return;

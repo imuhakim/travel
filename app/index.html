@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>JalanBersama · Rancang trip &amp; kira kos bersama</title>
+<meta name="description" content="Rancang itinerari trip DIY hari demi hari dan kira kos dalam RM: penginapan, tiket, makan, pengangkutan, bajet, bahagi kos.">
+<meta name="theme-color" content="#0B7A6E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JalanBersama">
+<meta property="og:title" content="JalanBersama · Rancang trip &amp; kira kos bersama">
+<meta property="og:description" content="Itinerari hari demi hari, kos dalam RM, peta, cuaca, waktu solat dan bahagi kos untuk traveller DIY.">
+<meta property="og:image" content="icons/icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="css/app.css?v=5">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="./" aria-label="JalanBersama"><span class="mark"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M14 5l7 7-7 7"/></svg></span><span class="brand-t">JalanBersama</span></a>
+    <button class="tripbtn" id="tripBtn" aria-haspopup="dialog" aria-label="Tukar trip"><span class="tb-txt"><b id="tbName"></b><small id="tbSub"></small></span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></button>
+    <div class="spacer"></div>
+    <button class="btn sm newtrip" id="newTripBtn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Trip baru</button>
+    <button class="avatar" id="acctBtn" aria-label="Akaun"></button>
+    <div class="menu"><button class="iconbtn" id="menuBtn" aria-label="Menu"><svg class="icon" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button><div class="menu-pop" id="menuPop" hidden></div></div>
+  </div>
+</header>
+<div class="shell">
+  <nav class="sidenav" id="sidenav" aria-label="Modul"></nav>
+  <main class="wrap">
+    <div id="banner"></div>
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+    <div class="grid" id="grid">
+      <section style="min-width:0">
+        <div id="pass"></div>
+        <div id="pagehead"></div>
+        <div id="view"></div>
+      </section>
+      <aside class="side" id="side"></aside>
+    </div>
+  </main>
+</div>
+<button class="fab" id="fab" aria-label="Tindakan pantas"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<nav class="bnav" id="bnav" aria-label="Menu utama"></nav>
+<div id="layer"></div>
+<div id="print"></div>
+<noscript><p style="padding:20px">JalanBersama perlukan JavaScript.</p></noscript>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js" defer></script>
+<script type="module" src="js/app.js?v=5"></script>
+</body>
+</html>

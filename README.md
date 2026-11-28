@@ -1,4 +1,4 @@
-# JalanKira
+# JalanBersama
 
 Perancang itinerari dan kalkulator kos perjalanan untuk traveller DIY.
 
@@ -9,4 +9,9 @@ Perancang itinerari dan kalkulator kos perjalanan untuk traveller DIY.
 - Laluan Google Maps sehari, salin ringkasan untuk WhatsApp, sandaran/import trip.
 - Data disimpan dalam pelayar (localStorage). Tiada server, tiada API berbayar.
 
-Satu fail statik: `index.html`. Live: https://travel.jagung.my
+Struktur:
+- `index.html` — landing page (https://travel.jagung.my)
+- `app/` — aplikasi JalanBersama (https://travel.jagung.my/app/)
+- `api/` — backend PHP + MySQL (akaun, sync, kongsi, lampiran)
+
+Push ke `main` auto-deploy ke Hostinger.

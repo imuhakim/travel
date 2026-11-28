@@ -100,7 +100,7 @@ export function tzOffsetHours(tz) {
 }
 
 /* ---------- Backend sendiri (PHP) ---------- */
-export const API_BASE = "api/";
+export const API_BASE = "../api/";
 export async function api(action, body, method) {
   const opt = { method: method || (body ? "POST" : "GET"), credentials: "same-origin", headers: { "X-Requested-With": "JalanKira" } };
   if (body instanceof FormData) opt.body = body;

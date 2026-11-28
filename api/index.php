@@ -1,5 +1,5 @@
 <?php
-// JalanKira API. Panggil: api/?a=<tindakan>
+// JalanBersama API. Panggil: api/?a=<tindakan>
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
 

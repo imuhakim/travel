@@ -1,5 +1,5 @@
 <?php
-// JalanKira API — utiliti: config, DB, sesi, respons.
+// JalanBersama API — utiliti: config, DB, sesi, respons.
 declare(strict_types=1);
 
 function jk_config(): array {
