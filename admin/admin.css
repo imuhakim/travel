@@ -52,3 +52,6 @@ table.adm{width:100%;border-collapse:collapse;font-size:13.5px}
 .meter i{display:block;height:100%;background:var(--accent)}
 .meter i.hi{background:var(--danger)}
 .codebox{font-family:ui-monospace,Consolas,monospace;background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:15px;letter-spacing:.04em;user-select:all;word-break:break-all}
+/* Admin tiada menu bawah: bar tab mesti kelihatan di skrin kecil */
+@media (max-width:1023px){.admin .tabs:not([hidden]){display:flex;position:sticky;top:calc(env(safe-area-inset-top,0px) + 53px);z-index:20;background:var(--bg);padding:8px 0;margin:-8px 0 14px;overflow-x:auto}}
+@media (max-width:760px){.admin .wrap{padding-bottom:40px}.admin #who{display:none}}
