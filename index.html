@@ -270,6 +270,32 @@ header .btn.pri{background:var(--gold);color:var(--gold-ink);box-shadow:none}
 .faq details p{padding:0 0 18px;color:var(--muted)}
 
 /* final + footer */
+/* cara guna AI */
+.aisec{background:linear-gradient(180deg,var(--bg),var(--sunk))}
+.ai-hero{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ai-badge{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(120deg,#8E1824,#B92A35 55%,#D9A93A);color:#fff;border-radius:999px;padding:5px 12px;font-weight:700;font-size:13px}
+.aisteps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,1fr);gap:16px;counter-reset:ai}
+@media (max-width:860px){.aisteps{grid-template-columns:1fr}}
+.aistep{position:relative;background:var(--surface);border:1px solid var(--hair);border-radius:20px;padding:22px 22px 20px 74px;display:flex;flex-direction:column;gap:8px;transition:transform .2s,box-shadow .2s}
+.aistep:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.aistep::before{counter-increment:ai;content:counter(ai);position:absolute;left:20px;top:20px;width:38px;height:38px;border-radius:12px;background:var(--night);color:var(--gold);font-family:var(--fd);font-weight:700;font-size:18px;display:grid;place-items:center}
+.aistep p{color:var(--muted);font-size:15px}
+.aistep .ui{margin-top:6px;background:var(--bg);border:1px solid var(--hair);border-radius:14px;padding:10px 12px;font-size:12.5px;display:grid;gap:6px}
+.ui .bot{justify-self:start;max-width:92%;background:var(--surface);border:1px solid var(--hair);border-radius:12px 12px 12px 4px;padding:6px 10px}
+.ui .me{justify-self:end;background:var(--accent);color:#fff;border-radius:12px 12px 4px 12px;padding:6px 10px;font-weight:600}
+.ui .row{display:flex;gap:6px;flex-wrap:wrap}
+.ui .pl{border:1px solid var(--hair);background:var(--surface);border-radius:99px;padding:3px 10px;font-weight:600;font-size:12px}
+.ui .pl.on{background:var(--night);border-color:var(--night);color:var(--gold)}
+.ui .gbtn{justify-self:stretch;text-align:center;background:linear-gradient(120deg,#8E1824,#B92A35 55%,#D9A93A);color:#fff;border-radius:12px;padding:8px;font-weight:700}
+.ui .ln{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--hair);padding-bottom:5px}
+.ui .ln:last-child{border-bottom:0;padding-bottom:0}
+.ui .ln span:last-child{color:var(--muted);white-space:nowrap}
+.ui .cb{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--accent);margin-right:6px;vertical-align:-2px}
+.ui .cb.off{background:transparent;border:1.5px solid var(--faint)}
+.ainote{margin-top:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:760px){.ainote{grid-template-columns:1fr}}
+.ainote div{background:var(--surface);border:1px solid var(--hair);border-radius:16px;padding:14px 16px;font-size:14.5px;color:var(--muted)}
+.ainote b{display:block;color:var(--ink);margin-bottom:2px}
 /* ciri baharu */
 .newx{background:var(--night);color:var(--cream-on-night)}
 .newx h2,.newx h3{color:#fff}
@@ -323,13 +349,13 @@ footer{border-top:1px solid var(--hair);padding-block:40px calc(40px + env(safe-
 <header>
   <div class="in nav">
     <a class="logo" href="#top" aria-label="JalanBersama, ke atas"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span>JalanBersama</a>
-    <nav class="links" aria-label="Utama"><a href="#baharu">Baharu</a><a href="#ciri">Ciri</a><a href="#cara">Cara guna</a><a href="#harga">Harga</a><a href="#soalan">Soalan</a></nav>
+    <nav class="links" aria-label="Utama"><a href="#baharu">Baharu</a><a href="#ai">Cara guna AI</a><a href="#ciri">Ciri</a><a href="#cara">Cara guna</a><a href="#harga">Harga</a><a href="#soalan">Soalan</a></nav>
     <span class="sp"></span>
     <a class="login" href="app/">Log masuk</a>
     <a class="btn pri sm" href="app/">Mula rancang →</a>
     <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mnav" aria-label="Buka menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
-  <nav class="in mnav" id="mnav" aria-label="Menu telefon" hidden><a href="#baharu">Baharu</a><a href="#masalah">Masalahnya</a><a href="#ciri">Ciri</a><a href="#cara">Cara guna</a><a href="#harga">Harga</a><a href="#soalan">Soalan</a><a href="app/">Log masuk</a><a class="btn pri" href="app/">Mula rancang →</a></nav>
+  <nav class="in mnav" id="mnav" aria-label="Menu telefon" hidden><a href="#baharu">Baharu</a><a href="#ai">Cara guna AI</a><a href="#masalah">Masalahnya</a><a href="#ciri">Ciri</a><a href="#cara">Cara guna</a><a href="#harga">Harga</a><a href="#soalan">Soalan</a><a href="app/">Log masuk</a><a class="btn pri" href="app/">Mula rancang →</a></nav>
 </header>
 
 <main id="top">
@@ -337,11 +363,11 @@ footer{border-top:1px solid var(--hair);padding-block:40px calc(40px + env(safe-
 <section class="hero">
   <div class="in hero-grid">
     <div>
-      <span class="eyebrow">Rancang trip DIY bersama</span>
+      <span class="eyebrow">Rancang trip DIY bersama · ✦ dengan AI</span>
       <h1>Trip DIY, tersusun macam pakej premium. <span class="q">“Semua ni habis berapa ringgit?” Kini terjawab.</span></h1>
       <p class="lead">Itinerari hari demi hari, e-tiket, peta dan kos dalam RM, dalam satu app. Biar AI susun draf pertama, ajak kawan edit bersama, dan semua orang tahu jadual serta bahagian masing-masing.</p>
       <div class="rot" aria-live="polite">Sesuai untuk <b id="rot">keluarga</b></div>
-      <div class="cta-row"><a class="btn gold" href="app/">Mula rancang percuma →</a><a class="btn ghostd" href="#baharu">Apa yang baharu</a></div>
+      <div class="cta-row"><a class="btn gold" href="app/">Mula rancang percuma →</a><a class="btn ghostd" href="#ai">✦ Lihat cara guna AI</a></div>
       <p class="fine">Percuma · Boleh terus guna tanpa daftar · Boleh dibuka tanpa internet</p>
     </div>
     <div class="phone" aria-label="Contoh paparan Ringkasan dalam app JalanBersama">
@@ -395,6 +421,37 @@ footer{border-top:1px solid var(--hair);padding-block:40px calc(40px + env(safe-
     </div>
     <div class="cta-row" style="justify-content:center;margin-top:40px"><a class="btn gold" href="app/">Cuba sekarang, percuma →</a></div>
     <p class="fine" style="text-align:center;color:rgba(245,239,227,.5)">Ciri AI tertakluk pada had penggunaan harian. Harga yang dicadangkan AI ialah anggaran; semak sebelum menempah.</p>
+  </div>
+</section>
+
+<!-- CARA GUNA AI -->
+<section class="aisec" id="ai">
+  <div class="in">
+    <div class="sec-h"><div class="ai-hero"><span class="ai-badge">✦ Dengan AI</span><span class="eyebrow">Cara guna AI, langkah demi langkah</span></div><h2>Jawab beberapa soalan. AI susun trip anda.</h2><p class="lead">Tak perlu tahu menulis arahan. AI bertanya macam kawan yang biasa merancang trip, dan anda cuma tekan pilihan. Hasilnya draf lengkap yang boleh diedit sebelum disimpan.</p></div>
+    <ol class="aisteps">
+      <li class="aistep rv"><h3>Tekan “✦ Rancang dengan AI”.</h3><p>Butang ada di menu tepi, di halaman Ringkasan, atau dalam Trip baru. Boleh terus guna tanpa daftar, ikut had harian.</p>
+        <div class="ui"><span class="gbtn">✦ Rancang dengan AI</span></div></li>
+      <li class="aistep rv"><h3>Kenalkan diri.</h3><p>AI tanya nama anda sekali sahaja, kemudian menyapa dengan nama setiap kali anda kembali.</p>
+        <div class="ui"><span class="bot">Assalamualaikum! Boleh saya tahu nama anda?</span><span class="me">Nurul</span></div></li>
+      <li class="aistep rv"><h3>Pilih destinasi.</h3><p>Pilih daripada 143 destinasi ikut benua, atau taip sendiri. AI terus beri respon tentang tempat itu.</p>
+        <div class="ui"><div class="row"><span class="pl">Popular</span><span class="pl on">Asia Timur</span><span class="pl">Eropah</span></div><span class="me">Seoul</span><span class="bot">Seoul! Istana, kafe comel, shopping di Myeongdong…</span></div></li>
+      <li class="aistep rv"><h3>Tekan tarikh pergi dan balik.</h3><p>Pilih pada kalendar. AI kira tempoh dan beri tip musim ikut bulan dan negara.</p>
+        <div class="ui"><span class="me">10 Okt → 14 Okt · 5 hari 4 malam</span><span class="bot">Musim luruh, daun bertukar warna. Antara masa paling cantik!</span></div></li>
+      <li class="aistep rv"><h3>Siapa ikut, jenis trip dan bajet.</h3><p>Pilih bilangan dewasa dan kanak-kanak, satu atau lebih jenis trip, dan tahap bajet. Permintaan khas seperti halal dan masa solat juga boleh ditanda.</p>
+        <div class="ui"><div class="row"><span class="pl on">Keluarga</span><span class="pl on">Makan-makan</span><span class="pl">Mewah</span></div><div class="row"><span class="pl">Jimat</span><span class="pl on">Sederhana</span><span class="pl">Selesa</span></div></div></li>
+      <li class="aistep rv"><h3>Semak ringkasan, tekan “Rancang sekarang”.</h3><p>Tersalah pilih? Tekan jawapan anda atau butang kembali untuk ubah. AI ambil lebih kurang 15 hingga 40 saat.</p>
+        <div class="ui"><span class="ln"><span>Seoul, Korea Selatan</span><span>5H4M · 2 dewasa</span></span><span class="gbtn">✦ Rancang sekarang</span></div></li>
+      <li class="aistep rv"><h3>Edit draf, kemudian simpan.</h3><p>AI susun penginapan, aktiviti setiap hari dan anggaran kos. Ubah harga, buang atau tambah aktiviti, tukar nama trip, atau jana semula.</p>
+        <div class="ui"><span class="ln"><span>09:00 Istana Gyeongbokgung ✎ ✕</span><span>₩3,000</span></span><span class="ln"><span>13:00 Makan di Itaewon ✎ ✕</span><span>₩40,000</span></span><span class="gbtn">✓ Simpan trip ini</span></div></li>
+      <li class="aistep rv"><h3>Ubah bila-bila masa dengan “Tanya AI”.</h3><p>Tulis arahan biasa. AI beri cadangan, anda tanda yang mahu, ubah jika perlu, dan tekan Terima.</p>
+        <div class="ui"><span class="me">Tambah hari di Nami Island</span><span><span class="cb"></span>Tambah aktiviti: Nami Island · Hari 3</span><span><span class="cb off"></span>Tukar hotel ke Myeongdong</span><span class="gbtn">Terima 1 dipilih</span></div></li>
+    </ol>
+    <div class="ainote">
+      <div><b>Anda yang putuskan.</b>Tiada apa yang berubah dalam trip tanpa anda tekan Simpan atau Terima.</div>
+      <div><b>Harga ialah anggaran.</b>Semak harga dan waktu buka sebelum menempah.</div>
+      <div><b>Percuma, dengan had harian.</b>AI hanya digunakan bila anda tekan Rancang sekarang atau bertanya.</div>
+    </div>
+    <div class="cta-row" style="justify-content:center;margin-top:36px"><a class="btn pri" href="app/">✦ Cuba rancang dengan AI →</a></div>
   </div>
 </section>
 
