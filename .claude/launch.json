@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "jalankira",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["-c", ".local/php.ini", "-S", "localhost:8787"],
+      "port": 8787
+    }
+  ]
+}
