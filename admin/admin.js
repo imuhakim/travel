@@ -85,6 +85,7 @@ function go(tab) {
   $("#view").innerHTML = `<div class="loading"><span class="spinner"></span>Memuatkan…</div>`;
   ({ dash: viewDash, users: viewUsers, trips: viewTrips, ai: viewAI, log: viewLog, sys: viewSys }[tab] || viewDash)().catch(e => { if (e.status === 401 || e.status === 403) return boot(); $("#view").innerHTML = `<div class="emptystate"><b>Ralat</b><p>${esc(e.message)}</p></div>`; });
 }
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (S.me && h && h !== S.tab && TABS.some(([k]) => k === h)) go(h); });
 document.addEventListener("click", e => { const t = e.target.closest("[data-tab]"); if (t) { e.preventDefault(); go(t.dataset.tab); scrollTo({ top: 0 }); } });
 const head = (t, p, act = "") => `<div class="pagehead"><div><h1>${t}</h1>${p ? `<p>${p}</p>` : ""}</div><div class="ph-act">${act}</div></div>`;
 
