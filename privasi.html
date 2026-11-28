@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dasar Privasi — JalanBersama</title>
+<meta name="description" content="Bagaimana JalanBersama menyimpan dan menggunakan data trip, akaun dan fail anda.">
+<link rel="canonical" href="https://jalanbersama.jagung.my/privasi.html">
+<link rel="icon" href="app/icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="polisi.css">
+</head>
+<body>
+<header><div class="in nav"><a class="logo" href="./"><span class="mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span>JalanBersama</a><a class="btn" href="app/">Buka app →</a></div></header>
+<main class="in doc">
+  <span class="eyebrow">Polisi</span>
+  <h1>Dasar Privasi</h1>
+  <p class="upd">Dikemas kini: 28 November 2026</p>
+
+  <p>JalanBersama (<a href="https://jalanbersama.jagung.my">jalanbersama.jagung.my</a>) dikendalikan oleh Taqwa Mission Ventures (No. Pendaftaran: 202603096365 (003840839-M)) bersama jagung.my. Dasar ini menerangkan data apa yang disimpan, di mana, dan untuk apa. Kami mematuhi Akta Perlindungan Data Peribadi 2010.</p>
+
+  <h2>Ringkasnya</h2>
+  <ul>
+    <li>Anda boleh guna JalanBersama tanpa akaun. Dalam keadaan itu, trip dan fail tiket anda kekal dalam pelayar telefon atau komputer anda sahaja.</li>
+    <li>Jika anda daftar akaun, kami simpan nama, emel, trip dan fail yang anda pilih untuk muat naik, supaya boleh disegerakkan dan dikongsi.</li>
+    <li>Tiada iklan, tiada alat analitik dan pengesanan, dan kami tidak menjual data anda.</li>
+  </ul>
+
+  <h2>1. Tanpa akaun</h2>
+  <p>Trip, itinerari, belanja, senarai semak dan tetapan disimpan dalam storan pelayar anda (localStorage). Fail tiket dan dokumen yang anda simpan disimpan dalam IndexedDB pelayar yang sama. Data ini tidak dihantar ke pelayan kami. Jika anda kosongkan data pelayar, data ini akan hilang; gunakan "Salin kod sandaran" dalam Tetapan untuk menyimpan salinan.</p>
+  <p>Fail PDF, Excel atau CSV yang anda import dibaca terus dalam pelayar anda untuk mengesan penerbangan, hotel dan jadual. Fail tersebut tidak dimuat naik ke mana-mana pelayan semasa dibaca.</p>
+
+  <h2>2. Dengan akaun</h2>
+  <p>Bila anda daftar dan log masuk, kami menyimpan:</p>
+  <ul>
+    <li><b>Maklumat akaun:</b> nama, alamat emel dan kata laluan dalam bentuk cincang (hash). Kami tidak boleh melihat kata laluan anda.</li>
+    <li><b>Data trip:</b> semua kandungan trip anda, termasuk itinerari, kos, penerbangan, nombor tempahan, ahli dan rekod belanja.</li>
+    <li><b>Fail:</b> tiket, resit dan dokumen yang anda muat naik semasa log masuk (maksimum 8 MB setiap fail). Fail disimpan di luar folder awam laman web dan hanya boleh dibuka oleh ahli trip itu.</li>
+    <li><b>Kuki sesi:</b> satu kuki log masuk (HttpOnly) yang sah selama 60 hari supaya anda kekal log masuk.</li>
+    <li><b>Alamat IP sementara:</b> untuk menghadkan cubaan log masuk, daftar dan muat naik berulang. Rekod ini dipadam selepas 24 jam.</li>
+  </ul>
+  <p>Data akaun disimpan di pelayan hosting kami (Hostinger). Salinan sandaran harian disimpan selama 14 hari untuk pemulihan jika berlaku kerosakan.</p>
+
+  <h2>3. Perkongsian dalam kumpulan</h2>
+  <ul>
+    <li><b>Ahli yang dijemput</b> melalui emel boleh melihat (dan jika diberi kebenaran, mengubah) keseluruhan trip, termasuk nombor tempahan, rekod belanja dan lampiran.</li>
+    <li><b>Pautan baca sahaja</b> boleh dibuka oleh sesiapa yang memilikinya. Pautan ini memaparkan itinerari dan kos, tetapi nombor tempahan dan rekod belanja disembunyikan. Pemilik trip boleh mematikan pautan pada bila-bila masa.</li>
+    <li>Jemputan kepada emel yang belum berdaftar disimpan sehingga pemilik emel itu mendaftar atau jemputan dibatalkan.</li>
+  </ul>
+
+  <h2>4. Perkhidmatan luar</h2>
+  <p>Untuk peta, cuaca dan maklumat destinasi, pelayar anda menghubungi terus perkhidmatan berikut. Mereka menerima alamat IP anda dan maklumat yang diperlukan sahaja, tertakluk kepada dasar privasi masing-masing:</p>
+  <ul>
+    <li>OpenStreetMap, Nominatim dan Overpass: jubin peta, carian nama tempat dan koordinat, serta masjid dan kedai makan berdekatan.</li>
+    <li>Open-Meteo: koordinat destinasi dan tarikh trip untuk cuaca.</li>
+    <li>Aladhan: koordinat dan tarikh untuk waktu solat.</li>
+    <li>Frankfurter dan ExchangeRate-API: kod mata wang untuk kadar tukaran.</li>
+    <li>Wikipedia: nama tempat untuk mencari gambar.</li>
+    <li>Google Fonts dan cdnjs: memuatkan fon dan pustaka paparan.</li>
+  </ul>
+  <h2>5. Ciri AI (pilihan)</h2>
+  <p>JalanBersama menyediakan dua ciri AI yang hanya berjalan bila anda menekan butangnya, dan hanya untuk pengguna yang log masuk:</p>
+  <ul>
+    <li><b>Perancang trip AI:</b> destinasi, tarikh, bilangan hari, bilangan ahli, jenis trip, bajet dan minat yang anda isi dihantar kepada Anthropic (penyedia model Claude) untuk menjana pelan trip.</li>
+    <li><b>Baca dengan AI:</b> fail PDF atau gambar tiket yang anda pilih dihantar kepada Anthropic untuk dibaca. Gunakan ciri ini hanya untuk dokumen perjalanan anda sendiri.</li>
+  </ul>
+  <p>Kami merekod tarikh, jenis ciri, bilangan token dan kos setiap penggunaan AI untuk mengawal had penggunaan, tetapi tidak menyimpan kandungan fail atau jawapan AI di pelayan kami. Data yang dihantar kepada Anthropic tertakluk kepada dasar privasi dan syarat API mereka.</p>
+  <p>Pentadbir sistem (superadmin) boleh melihat senarai akaun dan maklumat ringkas trip (nama, destinasi, bilangan hari dan ahli) untuk tujuan sokongan dan keselamatan.</p>
+
+  <h2>6. Hak anda</h2>
+  <ul>
+    <li><b>Padam trip:</b> pemilik trip boleh memadam trip dalam Tetapan. Trip, ahli, jemputan dan fail berkaitan dipadam daripada pelayan.</li>
+    <li><b>Keluar trip:</b> ahli boleh keluar daripada trip pada bila-bila masa.</li>
+    <li><b>Salinan data:</b> gunakan "Salin kod sandaran" untuk mendapatkan salinan penuh trip anda.</li>
+    <li><b>Padam akaun atau betulkan maklumat:</b> emel <a href="mailto:support@jagung.my">support@jagung.my</a> daripada alamat emel akaun anda. Kami akan memprosesnya dalam masa 14 hari bekerja.</li>
+  </ul>
+
+  <h2>7. Perubahan</h2>
+  <p>Jika dasar ini berubah, tarikh di bahagian atas akan dikemas kini. Perubahan besar akan dimaklumkan dalam app.</p>
+
+  <h2>8. Hubungi kami</h2>
+  <p>Taqwa Mission Ventures · <a href="https://wa.me/601120572687">011 2057 2687</a> · <a href="mailto:support@jagung.my">support@jagung.my</a></p>
+</main>
+<footer><div class="in"><a href="./">Laman utama</a> · <a href="terma.html">Terma Perkhidmatan</a> · <a href="privasi.html">Dasar Privasi</a> · <a href="bayaran-balik.html">Bayaran Balik</a> · <a href="penghantaran.html">Penghantaran</a> · © 2026 JalanBersama</div></footer>
+</body>
+</html>

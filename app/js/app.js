@@ -177,7 +177,7 @@ function renderPass() {
         <div><dt>${t("Ahli")}</dt><dd>${tr.adults} ${t("dewasa")}${+tr.kids ? ` · ${tr.kids} ${t("budak")}` : ""}</dd></div>
         ${c && tr.tz && tr.country !== "MY" ? `<div><dt>${t("Waktu tempatan")}</dt><dd class="num">${A.localTime(tr.tz).split(" ").pop()}</dd></div>` : ""}
       </dl>
-      ${tr.example ? `<p class="example-note"><b>●</b> ${t("Contoh. Harga anggaran, ubah ikut trip anda")}</p>` : ""}
+      ${tr.example ? `<p class="example-note"><b>●</b> ${t("Contoh. Harga anggaran, ubah ikut trip anda")}</p>` : ""}${tr.ai ? `<p class="example-note"><b>✦</b> ${t("Dirancang oleh AI. Harga ialah anggaran; semak sebelum menempah.")}</p>` : ""}
     </div>
     <div class="pass-stub">
       <div class="eyebrow">${t("Anggaran kos")}</div>
@@ -371,12 +371,14 @@ function importReview(tr, file, res, existingDoc) {
   const found = res.flights.length + res.hotels.length + res.days.length;
   const summary = found ? `<div class="tip">${svg(I.info)}<span><b>${t("Ringkasan automatik")}:</b> ${[res.flights.length && t("{n} penerbangan", { n: res.flights.length }), res.hotels.length && t("{n} penginapan", { n: res.hotels.length }), res.days.length && t("{n} hari jadual ({m} aktiviti)", { n: res.days.length, m: res.days.reduce((s, d) => s + d.items.length, 0) })].filter(Boolean).join(", ")}. ${t("Semak dan pilih yang mahu ditambah.")}</span></div>`
     : `<div class="tip warn">${svg(I.info)}<span>${res.lines.length ? t("Tiada penerbangan, hotel atau jadual yang dapat dikesan. Fail masih boleh disimpan sebagai dokumen.") : t("Fail ini tidak mengandungi teks yang boleh dibaca (mungkin gambar imbasan). Fail masih boleh disimpan sebagai dokumen.")}</span></div>`;
-  const body = `<p class="small muted" style="margin-top:0">${esc(file.name)}</p>${summary}
+  const aiBtn = !found && res.kind !== "ai" && /\.(pdf|jpe?g|png|webp)$/i.test(file.name) ? (aiReady("extract") ? `<div class="aibox"><div><b>✦ ${t("Baca dengan AI")}</b><span class="small muted">${t("AI boleh membaca PDF imbasan dan gambar tiket. Hasilnya dipaparkan untuk anda semak dahulu.")}${R.ai?.left_today != null ? " " + t("Baki hari ini: {n}", { n: R.ai.left_today }) : ""}</span></div><button type="button" class="btn primary sm" id="imp-ai">${t("Baca dengan AI")}</button></div>` : aiNotice("extract")) : "";
+  const aiSum = res.kind === "ai" && res.aiSummary ? `<p class="small" style="margin:0 0 10px"><b>✦ AI:</b> ${esc(res.aiSummary)}</p>` : "";
+  const body = `<p class="small muted" style="margin-top:0">${esc(file.name)}</p>${aiSum}${summary}${aiBtn}
     ${fl ? `<h4 class="eyebrow">${t("Penerbangan")}</h4>${fl}` : ""}${ho ? `<h4 class="eyebrow">${t("Penginapan")}</h4>${ho}` : ""}
     ${dy ? `<h4 class="eyebrow">${t("Jadual")}</h4>${dy}<div class="f" style="margin-top:8px">${t("Masukkan jadual ke")}${segHTML("imp-mode", "merge", [["merge", "Gabung ikut tarikh/hari"], ["append", "Tambah sebagai hari baru"]])}</div>` : ""}
     ${!existingDoc ? `<label class="chk" style="margin-top:12px"><input type="checkbox" id="imp-keep" checked>${t("Simpan fail ini dalam Tiket & dokumen")}</label>` : ""}
     ${res.lines.length ? `<details class="more" style="margin-top:12px"><summary>${t("Lihat teks yang dibaca")}</summary><pre class="rawtext">${esc(res.lines.slice(0, 80).join("\n"))}</pre></details>` : ""}`;
-  sheet(t("Ringkasan dokumen"), body, async f => {
+  const rv = sheet(t("Ringkasan dokumen"), body, async f => {
     const pick = cls => [...f.querySelectorAll(cls + ":checked")].map(c => +c.value);
     let added = 0;
     let dup = 0; const linkTo = [];
@@ -403,6 +405,7 @@ function importReview(tr, file, res, existingDoc) {
     toast([added && t("{n} perkara ditambah ke trip", { n: added }), dup && t("{n} penerbangan sedia ada dikemas kini", { n: dup })].filter(Boolean).join(" · ") || t("Disimpan"));
     return "norender";
   }, null, found ? t("Tambah ke trip") : t("Simpan"));
+  rv.querySelector("#imp-ai")?.addEventListener("click", () => { rv.close(); aiExtract(file, existingDoc); });
 }
 function linkOptions(tr) {
   const o = [`<option value="">${t("— Tidak dikaitkan —")}</option>`];
@@ -1078,27 +1081,93 @@ function editExp(id, preset = {}) {
   const conv = () => { const a = +v$(f, "#e-amt").value || 0; v$(f, "#e-conv").textContent = "= " + RM2(Math.round(C.toRM(tr, a, v$(f, "#e-cur").dataset.val) * 100) / 100); };
   f.addEventListener("input", conv); conv();
 }
-function newTrip() {
+const AI_STYLES = ["Keluarga", "Umrah / ibadah", "Bajet / backpacker", "Selesa", "Mewah", "Bulan madu", "Rombongan pejabat", "Alam semula jadi", "Makan-makan", "Membeli-belah", "Sejarah & budaya"];
+function aiNotice(feature) {
+  const a = R.ai;
+  if (!R.user) return `<div class="tip">${svg(I.users)}<span>${t("Log masuk untuk guna AI. Akaun percuma.")}</span><button type="button" class="btn sm primary" data-act="account" style="margin-left:auto">${t("Log masuk")}</button></div>`;
+  if (!a || !a.available) return `<div class="tip warn">${svg(I.info)}<span>${esc(a?.reason || t("Ciri AI belum tersedia."))}</span></div>`;
+  if (!a.features?.[feature]) return `<div class="tip warn">${svg(I.info)}<span>${t("Ciri AI ini tidak diaktifkan oleh pentadbir.")}</span></div>`;
+  return "";
+}
+const aiReady = feature => !!(R.user && R.ai?.available && R.ai.features?.[feature]);
+function planToTrip(plan, m, cc) {
+  const c = COUNTRIES[cc], cur = m.cur;
+  const tr = C.migrate({
+    id: uid(), ai: true, name: plan.name || t("Trip ke ") + m.dest, dest: m.dest, country: cc, from: m.from, start: m.start || C.iso(new Date(Date.now() + 30 * 864e5)),
+    adults: m.adults, kids: m.kids, cur, rate: cur === "MYR" ? 1 : (CURS[cur]?.[1] || 1), budget: +m.budget || 0, type: /umrah/i.test(m.style) ? "umrah" : "leisure", tz: c?.tz || "", notes: plan.notes || "",
+    stays: (plan.stays || []).map(s => ({ id: uid(), name: s.name, place: s.place, nights: +s.nights || 1, amount: +s.price_per_night || 0, cur: s.currency || cur, station: !!s.near_station, note: s.note || "", status: "none", ref: "", link: "", lat: null, lng: null, pay: "card" })),
+    fixed: (plan.fixed || []).map(f => ({ id: uid(), title: f.title, cat: f.cat === "stay" ? "other" : f.cat, amount: +f.amount || 0, cur: f.currency || "MYR", per: f.per === "group" ? "group" : "pax", note: f.note || "", pay: "card", status: "none", ref: "", link: "", amountChild: "" })),
+    days: (plan.days || []).map(d => ({ id: uid(), title: d.title, items: (d.items || []).map(x => C.newItem({ time: x.time || "", title: x.title, place: x.place || "", cat: x.cat || "ticket", amount: +x.amount || 0, cur: x.currency || cur, per: x.per === "group" ? "group" : "pax", bookEarly: !!x.book_early, hours: x.hours || "", note: x.note || "" })) }))
+  });
+  (plan.tips || []).forEach(tx => tr.checklist.push({ id: uid(), g: "Petua AI", text: tx, done: false }));
+  return tr;
+}
+function newTrip(mode) {
+  mode = mode || (aiReady("plan") ? "ai" : "tpl");
   const cOpts = Object.entries(COUNTRIES).map(([k, v]) => `<option value="${k}">${esc(v.n)}</option>`).join("");
-  const body = `<div class="eyebrow" style="margin-bottom:8px">${t("Mula dengan template")}</div>
-    <div class="tpl">${TEMPLATES.map(p => `<button type="button" data-tpl="${p.key}"><b>${esc(t(p.name))}</b><span>${esc(t(p.desc))}</span></button>`).join("")}</div>
-    <div class="eyebrow" style="margin:18px 0 8px">${t("Atau trip kosong")}</div>
-    <div class="form">
-    <label class="f full">${t("Destinasi")}<input id="n-dest" required placeholder="${t("cth. Seoul, Korea")}"></label>
-    <label class="f">${t("Negara")}<select id="n-country">${cOpts}</select></label>
-    <label class="f">${t("Tarikh mula")}<input id="n-start" type="date"></label>
-    <label class="f">${t("Berapa hari")}<input id="n-days" type="number" min="1" max="30" value="5"></label>
-    <label class="f">${t("Bajet (RM)")}<input id="n-bud" type="number" min="0" placeholder="${t("pilihan")}"></label>
-    <label class="f">${t("Dewasa")}<input id="n-ad" type="number" min="0" value="2"></label>
-    <label class="f">${t("Kanak-kanak")}<input id="n-kid" type="number" min="0" value="0"></label></div>`;
-  const f = sheet(t("Trip baru"), body, f => {
+  const body = `<div class="seg ntseg" id="nt-mode" data-val="${mode}">${[["ai", "✦ " + t("Rancang dengan AI")], ["tpl", t("Template")], ["blank", t("Trip kosong")]].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === mode}">${l}</button>`).join("")}</div>
+    <div id="nt-tpl" ${mode === "tpl" ? "" : "hidden"}><div class="tpl" style="margin-top:14px">${TEMPLATES.map(p => `<button type="button" data-tpl="${p.key}"><b>${esc(t(p.name))}</b><span>${esc(t(p.desc))}</span></button>`).join("")}</div></div>
+    <div id="nt-form" ${mode === "tpl" ? "hidden" : ""}>
+      <p class="small muted nt-ai" style="margin:14px 0 0" ${mode === "ai" ? "" : "hidden"}>${t("Isi destinasi, tarikh, berapa hari dan jenis trip. AI akan rancang penginapan, kos besar dan aktiviti setiap hari, lengkap dengan anggaran harga. Anda boleh ubah semuanya selepas itu.")}</p>
+      <div class="nt-ai" ${mode === "ai" ? "" : "hidden"} style="margin-top:12px">${aiNotice("plan")}</div>
+      <div class="form pair" style="margin-top:12px">
+        <label class="f full">${t("Destinasi")}<input id="n-dest" placeholder="${t("cth. Seoul, Korea")}"></label>
+        <label class="f">${t("Negara")}<select id="n-country">${cOpts}</select></label>
+        <label class="f">${t("Tarikh mula")}<input id="n-start" type="date"></label>
+        <label class="f">${t("Berapa hari")}<input id="n-days" type="number" min="1" max="14" value="5"></label>
+        <label class="f">${t("Bajet (RM)")}<input id="n-bud" type="number" min="0" placeholder="${t("pilihan")}"></label>
+        <label class="f">${t("Dewasa")}<input id="n-ad" type="number" min="1" value="2"></label>
+        <label class="f">${t("Kanak-kanak")}<input id="n-kid" type="number" min="0" value="0"></label>
+        <div class="f full nt-ai" ${mode === "ai" ? "" : "hidden"}>${t("Jenis trip")}<div class="stylechips" id="n-style">${AI_STYLES.map((s, i) => `<button type="button" data-v="${esc(s)}" aria-pressed="${i === 0}">${esc(t(s))}</button>`).join("")}</div></div>
+        <label class="f full nt-ai" ${mode === "ai" ? "" : "hidden"}>${t("Minat atau permintaan khas (pilihan)")}<textarea id="n-int" rows="2" maxlength="400" placeholder="${t("cth. suka pantai, elak terlalu banyak berjalan, nak cuba makanan tempatan halal")}"></textarea></label>
+        <label class="chk full nt-ai" ${mode === "ai" ? "" : "hidden"}><input type="checkbox" id="n-halal" checked>${t("Utamakan makanan halal & masa solat")}</label>
+      </div>
+      <p class="err small" id="n-err" style="color:var(--danger);margin:10px 0 0" role="alert"></p>
+    </div>`;
+  const f = sheet(t("Trip baru"), body, async f => {
+    const m = v$(f, "#nt-mode").dataset.val; if (m === "tpl") return false;
+    const err = v$(f, "#n-err"); err.textContent = "";
+    const dest = v$(f, "#n-dest").value.trim(); if (!dest) { err.textContent = t("Sila isi destinasi."); v$(f, "#n-dest").focus(); return false; }
     const cc = v$(f, "#n-country").value, cur = COUNTRIES[cc]?.cur || "MYR";
-    const tr = C.blankTrip({ dest: v$(f, "#n-dest").value.trim(), country: cc, start: v$(f, "#n-start").value, days: v$(f, "#n-days").value, adults: v$(f, "#n-ad").value, kids: v$(f, "#n-kid").value, cur, budget: v$(f, "#n-bud").value });
-    S.trips.push(tr); S.cur = tr.id; S.tab = "costs"; setTimeout(() => { ensureGeo(tr); if (cur !== "MYR") updateRate(true); }, 50);
-  }, null, t("Cipta trip"));
+    const base = { dest, start: v$(f, "#n-start").value, days: Math.max(1, Math.min(14, +v$(f, "#n-days").value || 4)), adults: Math.max(1, +v$(f, "#n-ad").value || 1), kids: Math.max(0, +v$(f, "#n-kid").value || 0), budget: +v$(f, "#n-bud").value || 0 };
+    if (m === "blank") {
+      const tr = C.blankTrip(Object.assign({}, base, { country: cc, cur }));
+      S.trips.push(tr); S.cur = tr.id; S.tab = "summary"; setTimeout(() => { ensureGeo(tr); if (cur !== "MYR") updateRate(true); }, 50); return;
+    }
+    if (!aiReady("plan")) { err.textContent = R.user ? (R.ai?.reason || t("Ciri AI belum tersedia.")) : t("Log masuk untuk guna AI."); return false; }
+    const btn = f.querySelector('button[type="submit"]'); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> ${t("AI sedang merancang…")}`;
+    try {
+      const style = v$(f, "#n-style").querySelector('[aria-pressed="true"]')?.dataset.v || "";
+      const r = await A.api("ai_plan", Object.assign({}, base, { cur, style, interests: v$(f, "#n-int").value.trim(), halal: v$(f, "#n-halal").checked, from: "Kuala Lumpur" }));
+      const tr = planToTrip(r.plan, r.meta, cc);
+      S.trips.push(tr); S.cur = tr.id; S.tab = "summary"; touch(tr);
+      setTimeout(() => { ensureGeo(tr); if (cur !== "MYR") updateRate(true); }, 50);
+      refreshAI(); render(); toast(t("Trip dirancang oleh AI. Semak dan ubah harga ikut keperluan.")); return "norender";
+    } catch (e) { err.textContent = e.offline ? t("Tiada sambungan internet.") : e.message; btn.disabled = false; btn.textContent = t("Rancang dengan AI"); refreshAI(); return false; }
+  }, null, mode === "ai" ? t("Rancang dengan AI") : t("Cipta trip"));
+  const modeSeg = v$(f, "#nt-mode"), sub = f.querySelector('button[type="submit"]');
+  const apply = m => {
+    v$(f, "#nt-tpl").hidden = m !== "tpl"; v$(f, "#nt-form").hidden = m === "tpl"; f.querySelectorAll(".nt-ai").forEach(x => x.hidden = m !== "ai");
+    sub.hidden = m === "tpl"; sub.textContent = m === "ai" ? t("Rancang dengan AI") : t("Cipta trip");
+  };
+  modeSeg.addEventListener("click", () => setTimeout(() => apply(modeSeg.dataset.val)));
+  v$(f, "#n-style").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; v$(f, "#n-style").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  apply(mode);
   const dest = v$(f, "#n-dest"), cs = v$(f, "#n-country");
   dest.addEventListener("change", async () => { try { const g = await A.geocodeCity(dest.value); if (g && COUNTRIES[g.cc]) cs.value = g.cc; } catch (e) {} });
-  f.querySelectorAll("[data-tpl]").forEach(b => b.onclick = () => { const tr = C.fromTemplate(b.dataset.tpl); S.trips.push(tr); S.cur = tr.id; S.tab = "plan"; f.close(); touch(tr); tr.example = true; persist(); render(); toast(t("Template dimuatkan. Ubah harga ikut trip anda.")); });
+  f.querySelectorAll("[data-tpl]").forEach(b => b.onclick = () => { const tr = C.fromTemplate(b.dataset.tpl); S.trips.push(tr); S.cur = tr.id; S.tab = "summary"; f.close(); touch(tr); tr.example = true; persist(); render(); toast(t("Template dimuatkan. Ubah harga ikut trip anda.")); });
+}
+async function refreshAI() { try { R.ai = await A.api("ai_status"); } catch (e) { R.ai = null; } }
+async function aiExtract(file, existingDoc) {
+  const tr = T();
+  if (file.size > 10 * 1024 * 1024) { toast(t("Fail terlalu besar untuk AI (maksimum 10 MB).")); return; }
+  const fd = new FormData(); fd.append("file", file);
+  toast(t("AI sedang membaca {f}…", { f: file.name }));
+  try {
+    const { result } = await A.api("ai_extract", fd);
+    const res = { kind: "ai", lines: [], aiSummary: result.summary || "", flights: result.flights || [], hotels: (result.hotels || []).filter(h => h.checkIn && h.checkOut), days: (result.days || []).map(d => Object.assign({ key: d.date || d.title }, d)) };
+    refreshAI(); importReview(tr, file, res, existingDoc);
+  } catch (e) { toast(e.offline ? t("Tiada sambungan internet.") : e.message); refreshAI(); }
 }
 function accountSheet(mode = "login") {
   if (R.user) {
@@ -1116,6 +1185,7 @@ function accountSheet(mode = "login") {
     <label class="f full">${t("Emel")}<input id="a-email" type="email" autocomplete="email" required></label>
     <label class="f full">${t("Kata laluan")}${reg ? " " + t("(min 8 aksara)") : ""}<input id="a-pass" type="password" autocomplete="${reg ? "new-password" : "current-password"}" required minlength="${reg ? 8 : 1}"></label>
     <p class="small full" id="a-err" style="color:var(--danger);margin:0" role="alert"></p>
+    ${reg ? `<p class="small full muted" style="margin:0">${t("Dengan mendaftar, anda bersetuju dengan")} <a href="../terma.html" target="_blank" rel="noopener">${t("Terma Perkhidmatan")}</a> ${t("dan")} <a href="../privasi.html" target="_blank" rel="noopener">${t("Dasar Privasi")}</a>.</p>` : ""}
     <p class="small full muted" style="margin:0">${reg ? t("Sudah ada akaun?") : t("Belum ada akaun?")} <a href="#" data-swap>${reg ? t("Log masuk") : t("Daftar percuma")}</a></p></div>`;
   const f = sheet(reg ? t("Daftar akaun") : t("Log masuk"), body, async f => {
     const err = v$(f, "#a-err"); err.textContent = "";
@@ -1154,7 +1224,7 @@ function doPrint() {
     ${tr.stays.length ? `<h2>${t("Penginapan")}</h2><table>${tr.stays.map(s => `<tr><td>${esc(s.name)}<br><small>${esc(s.place || "")} ${s.ref ? "· " + esc(s.ref) : ""}</small></td><td>${s.nights} ${t("malam")}</td><td class="n">${RM(C.stayRM(tr, s))}</td></tr>`).join("")}</table>` : ""}
     ${tr.fixed.length ? `<h2>${t("Kos besar & tetap")}</h2><table>${tr.fixed.map(f => `<tr><td>${esc(f.title)}${f.ref ? " · " + esc(f.ref) : ""}</td><td class="n">${RM(C.lineRM(tr, f))}</td></tr>`).join("")}</table>` : ""}
     ${tr.days.map((d, i) => `<div class="day"><h2>${t("Hari")} ${i + 1}: ${esc(d.title)} — ${C.dayDate(tr, i)}</h2><table>${d.items.map(x => `<tr><td style="width:50px">${esc(x.time || "")}</td><td>${esc(x.title)}${x.place ? `<br><small>${esc(x.place)}</small>` : ""}${x.ref ? `<br><small>${t("Tempahan")}: ${esc(x.ref)}</small>` : ""}${x.note ? `<br><small>${esc(x.note)}</small>` : ""}</td><td class="n">${C.lineRM(tr, x) ? RM(C.lineRM(tr, x)) : "—"}</td></tr>`).join("")}<tr><td></td><td><b>${t("Kos hari")}</b></td><td class="n"><b>${RM(tt.days[i])}</b></td></tr></table></div>`).join("")}
-    <p style="margin-top:16pt;color:#666;font-size:9pt">JalanBersama · travel.jagung.my</p>`;
+    <p style="margin-top:16pt;color:#666;font-size:9pt">JalanBersama · jalanbersama.jagung.my</p>`;
   setTimeout(() => window.print(), 50);
 }
 let toastT; function toast(m) { clearTimeout(toastT); let el = document.querySelector(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); } el.textContent = m; toastT = setTimeout(() => el.remove(), 2600); }
@@ -1196,7 +1266,7 @@ document.addEventListener("click", e => {
     "pick-trip": () => { document.getElementById("layer").innerHTML = ""; S.cur = a.dataset.id; R.todayIdx = null; R.dayIdx = null; persist(); render(); scrollTo({ top: 0 }); },
     "new-trip": () => { document.getElementById("layer").innerHTML = ""; newTrip(); },
     "more-menu": () => { toggleMenu(false); moreMenu(); }, "edit-flight": () => editFlight(a.dataset.id), "add-flight": () => editFlight(), "edit-notes": () => editNotes(),
-    "import-doc": () => pickFile(".pdf,.xlsx,.xls,.csv,.ods,.txt", f => importFile(f)), "upload-doc": () => uploadDocFlow(),
+    "import-doc": () => pickFile(".pdf,.xlsx,.xls,.csv,.ods,.txt,image/*", f => importFile(f)), "upload-doc": () => uploadDocFlow(),
     "open-doc": () => openDoc(a.dataset.id, a.dataset.src),
     "del-doc": async () => { e.stopPropagation(); if (!a.dataset.armed) { a.dataset.armed = 1; a.textContent = t("Pasti?"); return; }
       if (a.dataset.src === "server") { try { await A.api("delfile", { id: a.dataset.id }); } catch (er) { toast(er.message); return; } }
@@ -1236,7 +1306,7 @@ document.addEventListener("click", e => {
     "lang": () => { S.prefs.lang = S.prefs.lang === "en" ? "ms" : "en"; C.setLang(S.prefs.lang); persist(); toggleMenu(false); render(); },
     "theme": () => { S.prefs.theme = { undefined: "dark", "": "dark", dark: "light", light: "" }[S.prefs.theme ?? ""]; applyTheme(); persist(); toggleMenu(true); },
     "install": async () => { toggleMenu(false); if (R.installEvt) { R.installEvt.prompt(); R.installEvt = null; } },
-    "about": () => { toggleMenu(false); sheet(t("Tentang JalanBersama"), `<p>${t("Rancang trip DIY hari demi hari dan kira kos dalam RM. Percuma.")}</p><p class="small muted">${t("Data peta © OpenStreetMap. Cuaca: Open-Meteo. Waktu solat: Aladhan. Kadar tukaran: Frankfurter (ECB) / ExchangeRate-API. Semua harga dalam template ialah anggaran.")}</p><p class="small muted">${t("Pasang di telefon: buka menu pelayar dan pilih 'Tambah ke skrin utama'.")}</p>`, null, null); }
+    "about": () => { toggleMenu(false); sheet(t("Tentang JalanBersama"), `<p>${t("Rancang trip DIY hari demi hari dan kira kos dalam RM. Percuma.")}</p><p class="small muted">${t("Data peta © OpenStreetMap. Cuaca: Open-Meteo. Waktu solat: Aladhan. Kadar tukaran: Frankfurter (ECB) / ExchangeRate-API. Semua harga dalam template ialah anggaran.")}</p><p class="small muted">${t("Pasang di telefon: buka menu pelayar dan pilih 'Tambah ke skrin utama'.")}</p><p class="small"><a href="../terma.html" target="_blank" rel="noopener">${t("Terma Perkhidmatan")}</a> · <a href="../privasi.html" target="_blank" rel="noopener">${t("Dasar Privasi")}</a> · <a href="../" target="_blank" rel="noopener">${t("Laman utama")}</a></p><p class="small muted">Taqwa Mission Ventures · support@jagung.my</p>`, null, null); }
   };
   const editActs = ["edit-item", "add-item", "add-day", "day-up", "day-down", "day-del", "sort-day", "dup-day", "edit-stay", "add-stay", "edit-fixed", "add-fixed", "edit-exp", "add-exp", "del-member", "del-check", "regen-check", "geo-all", "done-item", "import", "rate-auto", "edit-flight", "add-flight", "edit-notes", "import-doc", "upload-doc", "del-doc", "reparse-doc", "mark-paid", "del-transfer", "attach-doc"];
   if (ro && editActs.includes(act)) return;
@@ -1250,7 +1320,7 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".item,.row")) e.target.click(); });
 document.getElementById("tripBtn").onclick = () => tripSwitcher();
-document.getElementById("newTripBtn").onclick = newTrip;
+document.getElementById("newTripBtn").onclick = () => newTrip();
 document.getElementById("acctBtn").onclick = () => accountSheet();
 document.getElementById("menuBtn").onclick = e => { e.stopPropagation(); toggleMenu(); };
 document.getElementById("fab").onclick = () => quickActions();
@@ -1261,11 +1331,28 @@ window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); R.inst
 document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
 
 /* ================= boot ================= */
+// Terima trip yang dipindahkan dari travel.jagung.my (dibawa dalam #import=, tidak dihantar ke pelayan)
+async function importFromHash() {
+  const m = location.hash.match(/^#import=([A-Za-z0-9_-]+)$/); if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  try {
+    const bin = Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+    const json = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    const data = JSON.parse(json); let n = 0;
+    (data.trips || []).forEach(tr => { if (!tr || !tr.days || S.trips.some(x => x.id === tr.id)) return; S.trips.push(C.migrate(tr)); n++; });
+    if (data.cur && S.trips.some(x => x.id === data.cur)) S.cur = data.cur;
+    S.trips = S.trips.filter(x => !(x.example && x.template && S.trips.some(y => y !== x && !y.example)) || x.id === S.cur);
+    persist();
+    if (n) setTimeout(() => toast(t("{n} trip dipindahkan dari travel.jagung.my", { n })), 600);
+  } catch (e) { setTimeout(() => toast(t("Pemindahan trip tidak berjaya. Gunakan kod sandaran di domain lama.")), 600); }
+}
 async function boot() {
+  await importFromHash();
   const share = new URLSearchParams(location.search).get("s");
   if (share) { try { const { trip } = await A.api("public&token=" + encodeURIComponent(share)); R.shareView = C.migrate(trip.data); R.shareView.server = { role: "view" }; S.tab = "plan"; } catch (e) { toast(t("Pautan kongsi tidak sah atau sudah dimatikan.")); history.replaceState(null, "", location.pathname); } }
   render();
   try { const r = await A.api("me"); if (r.user) { R.user = r.user; renderHeader(); pullAll(); } } catch (e) { /* tiada backend / luar talian */ }
+  refreshAI();
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 boot();

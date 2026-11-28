@@ -2,6 +2,7 @@
 // JalanBersama API. Panggil: api/?a=<tindakan>
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
+ini_set('display_errors', '0');
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -12,13 +13,16 @@ $method = $_SERVER['REQUEST_METHOD'];
 // Perlindungan CSRF: semua POST mesti datang dari app sendiri (header khas + SameSite cookie).
 if ($method === 'POST' && ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'JalanKira') fail(403, 'Permintaan ditolak.');
 $post = fn() => $method === 'POST' || fail(405, 'Guna POST.');
+// Endpoint superadmin (selepas semakan CSRF di atas)
+if (str_starts_with($a, 'admin_')) { require __DIR__ . '/admin.php'; exit; }
+if (str_starts_with($a, 'ai_')) { require __DIR__ . '/ai.php'; exit; }
 
 switch ($a) {
 case 'health':
     db(); out(['ok' => true]);
 
 case 'me':
-    $u = current_user(); out(['user' => $u]);
+    $u = current_user(); out(['user' => $u ? ['id' => $u['id'], 'email' => $u['email'], 'name' => $u['name'], 'role' => $u['role'] ?? 'user'] : null]);
 
 case 'register': {
     $post(); throttle('reg', 10, 3600);
@@ -29,7 +33,7 @@ case 'register': {
     $pdo = db();
     $st = $pdo->prepare('SELECT id FROM users WHERE email = ?'); $st->execute([$email]);
     if ($st->fetchColumn()) fail(409, 'Emel ini sudah didaftarkan. Sila log masuk.');
-    $pdo->prepare('INSERT INTO users (email, name, pass, created_at) VALUES (?,?,?,?)')->execute([$email, $name, password_hash($pass, PASSWORD_DEFAULT), time()]);
+    $pdo->prepare('INSERT INTO users (email, name, pass, created_at, last_login) VALUES (?,?,?,?,?)')->execute([$email, $name, password_hash($pass, PASSWORD_DEFAULT), time(), time()]);
     $uid = (int)$pdo->lastInsertId();
     // Tukar jemputan yang menunggu kepada keahlian
     $st = $pdo->prepare('SELECT trip_id, role FROM trip_invites WHERE email = ?'); $st->execute([$email]);
@@ -44,12 +48,14 @@ case 'register': {
 case 'login': {
     $post(); throttle('login', 20, 900);
     $email = strtolower(str('email', 190)); $pass = (string)(body()['password'] ?? '');
-    $st = db()->prepare('SELECT id, email, name, pass FROM users WHERE email = ?'); $st->execute([$email]); $u = $st->fetch();
+    $st = db()->prepare('SELECT id, email, name, pass, role, disabled FROM users WHERE email = ?'); $st->execute([$email]); $u = $st->fetch();
     if (!$u || !password_verify($pass, $u['pass'])) fail(401, 'Emel atau kata laluan salah.');
+    if ((int)$u['disabled']) fail(403, 'Akaun ini telah digantung. Hubungi support@jagung.my.');
+    db()->prepare('UPDATE users SET last_login = ? WHERE id = ?')->execute([time(), $u['id']]);
     if (password_needs_rehash($u['pass'], PASSWORD_DEFAULT)) db()->prepare('UPDATE users SET pass = ? WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $u['id']]);
     db()->prepare('DELETE FROM sessions WHERE expires < ?')->execute([time()]);
     set_session((int)$u['id']);
-    out(['user' => ['id' => (int)$u['id'], 'email' => $u['email'], 'name' => $u['name']]]);
+    out(['user' => ['id' => (int)$u['id'], 'email' => $u['email'], 'name' => $u['name'], 'role' => $u['role'] ?: 'user']]);
 }
 
 case 'logout':

@@ -601,3 +601,25 @@ input,select,textarea{border-radius:11px;padding:10px 12px;border-color:var(--li
 @media (max-width:640px){.pass-stub{justify-content:flex-start;text-align:left}}
 @media (max-width:760px){.qa{display:none}}
 @media (min-width:1024px){.modgrid{display:none}.qa{margin:0}}
+
+/* ===== v6: AI & penggilapan ===== */
+.ntseg{margin-top:2px}
+.ntseg button{padding:8px 6px}
+.stylechips{display:flex;flex-wrap:wrap;gap:6px;padding-top:2px}
+.stylechips button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+.stylechips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.aibox{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));background:var(--accent-soft);border-radius:14px;padding:12px 14px;margin:10px 0}
+.aibox > div{flex:1;min-width:200px;display:flex;flex-direction:column;gap:2px}
+.tip .btn{flex:none}
+.tip{align-items:center;flex-wrap:wrap}
+.tip > span{flex:1;min-width:180px}
+/* butang dalam grid boleh dibalut, tiada limpahan di telefon */
+.actions{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.actions .btn,.morelist button{white-space:normal;height:auto;min-height:38px;padding-block:8px;line-height:1.25;text-align:center}
+.btn{max-width:100%}
+.ph-act{min-width:0}
+.pagehead > div:first-child{min-width:0}
+.sheet-f .r{flex-wrap:wrap;justify-content:flex-end}
+/* borang berpasangan: medan pendek kekal dua sebaris di telefon */
+@media (max-width:520px){.form.pair{grid-template-columns:1fr 1fr}.form.pair .full{grid-column:1/-1}}
+.form.pair input[type=date]{min-width:0}

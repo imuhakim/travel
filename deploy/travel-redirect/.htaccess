@@ -1,0 +1,18 @@
+# travel.jagung.my -> jalanbersama.jagung.my
+# Semua laluan dihidangkan halaman pemindahan (ia baca trip dalam pelayar dan bawa ke domain baharu).
+Options -Indexes
+DirectoryIndex index.html
+<IfModule mod_headers.c>
+  Header set Cache-Control "no-store"
+</IfModule>
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # API lama: hala terus (tiada data pelayar terlibat)
+  RewriteRule ^api/(.*)$ https://jalanbersama.jagung.my/api/$1 [L,R=308,QSA]
+  RewriteRule ^(terma|privasi|bayaran-balik|penghantaran)\.html$ https://jalanbersama.jagung.my/$1.html [L,R=301]
+  RewriteCond %{REQUEST_URI} !^/index\.html$
+  RewriteCond %{REQUEST_URI} !^/(app/)?sw\.js$
+  RewriteRule ^ /index.html [L]
+</IfModule>

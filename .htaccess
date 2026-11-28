@@ -10,6 +10,8 @@ AddType application/manifest+json .webmanifest
 </IfModule>
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # Fail persediaan deploy & dev tidak dihidangkan
+  RewriteRule ^(deploy|\.local|\.claude)/ - [F,L]
   # Pautan kongsi lama (/?s=TOKEN) kini dibuka dalam app
   RewriteCond %{QUERY_STRING} (^|&)s=[A-Za-z0-9_-]+
   RewriteRule ^$ /app/ [R=302,L]

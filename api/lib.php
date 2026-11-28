@@ -56,9 +56,47 @@ function backup_daily(PDO $pdo): void {
 }
 
 function migrate(PDO $pdo, string $driver): void {
-    $flag = jk_config()['data_dir'] . '/schema-v1.ok';
-    if (is_file($flag)) return;
+    $dir = jk_config()['data_dir'];
     $my = $driver !== 'sqlite';
+    if (!is_file($dir . '/schema-v1.ok')) migrate_v1($pdo, $my);
+    if (!is_file($dir . '/schema-v2.ok')) migrate_v2($pdo, $my);
+    if (!is_file($dir . '/schema-v3.ok')) migrate_v3($pdo, $my);
+}
+// v3: tetapan aplikasi (termasuk kunci AI tersulit) dan log penggunaan AI
+function migrate_v3(PDO $pdo, bool $my): void {
+    $ai = $my ? 'INT UNSIGNED AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+    $txt = $my ? 'TEXT' : 'TEXT';
+    $eng = $my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS settings (k VARCHAR(60) PRIMARY KEY, v $txt NOT NULL)$eng");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS ai_usage (id $ai, user_id INT NOT NULL, kind VARCHAR(20) NOT NULL, model VARCHAR(60) NOT NULL DEFAULT '', input_tokens INT NOT NULL DEFAULT 0, output_tokens INT NOT NULL DEFAULT 0, cost_usd DOUBLE NOT NULL DEFAULT 0, ok INT NOT NULL DEFAULT 1, error VARCHAR(255) NOT NULL DEFAULT '', ts INT NOT NULL)$eng");
+    try { $pdo->exec('CREATE INDEX idx_ai_usage_ts ON ai_usage (ts)'); } catch (Throwable $e) {}
+    @file_put_contents(jk_config()['data_dir'] . '/schema-v3.ok', date('c'));
+}
+/* ---------- tetapan ---------- */
+function setting(string $k, $def = null) { $st = db()->prepare('SELECT v FROM settings WHERE k = ?'); $st->execute([$k]); $v = $st->fetchColumn(); return $v === false ? $def : $v; }
+function set_setting(string $k, ?string $v): void {
+    db()->prepare('DELETE FROM settings WHERE k = ?')->execute([$k]);
+    if ($v !== null) db()->prepare('INSERT INTO settings (k, v) VALUES (?, ?)')->execute([$k, $v]);
+}
+// Rahsia aplikasi untuk menyulitkan kunci API (disimpan di luar folder web, dicipta sekali)
+function app_secret(): string {
+    $f = jk_config()['data_dir'] . '/app-secret.key';
+    if (!is_file($f)) { @file_put_contents($f, base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)), LOCK_EX); @chmod($f, 0600); }
+    $k = base64_decode((string)@file_get_contents($f)); if (strlen($k) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) fail(500, 'Rahsia aplikasi rosak.');
+    return $k;
+}
+function seal(string $plain): string { $n = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES); return base64_encode($n . sodium_crypto_secretbox($plain, $n, app_secret())); }
+function unseal(string $box): ?string { $b = base64_decode($box, true); if ($b === false || strlen($b) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) return null; $p = sodium_crypto_secretbox_open(substr($b, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($b, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), app_secret()); return $p === false ? null : $p; }
+// v2: peranan superadmin, gantung akaun, log masuk terakhir, log tindakan admin
+function migrate_v2(PDO $pdo, bool $my): void {
+    foreach (["ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'user'", "ALTER TABLE users ADD COLUMN disabled INT NOT NULL DEFAULT 0", "ALTER TABLE users ADD COLUMN last_login INT NOT NULL DEFAULT 0"] as $q) { try { $pdo->exec($q); } catch (Throwable $e) {} }
+    $ai = $my ? 'INT UNSIGNED AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+    $eng = $my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS admin_log (id $ai, admin_id INT NOT NULL, action VARCHAR(40) NOT NULL, target VARCHAR(120) NOT NULL DEFAULT '', detail VARCHAR(255) NOT NULL DEFAULT '', ip VARCHAR(64) NOT NULL DEFAULT '', ts INT NOT NULL)$eng");
+    @file_put_contents(jk_config()['data_dir'] . '/schema-v2.ok', date('c'));
+}
+function migrate_v1(PDO $pdo, bool $my): void {
+    $flag = jk_config()['data_dir'] . '/schema-v1.ok';
     $ai = $my ? 'INT UNSIGNED AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
     $txt = $my ? 'LONGTEXT' : 'TEXT';
     $eng = $my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '';
@@ -111,13 +149,19 @@ function current_user(): ?array {
     static $u = false; if ($u !== false) return $u;
     $tok = $_COOKIE[COOKIE] ?? ''; $u = null;
     if (strlen($tok) === 64) {
-        $st = db()->prepare('SELECT u.id, u.email, u.name FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires > ?');
+        $st = db()->prepare('SELECT u.id, u.email, u.name, u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires > ? AND u.disabled = 0');
         $st->execute([hash('sha256', $tok), time()]); $u = $st->fetch() ?: null;
         if ($u) $u['id'] = (int)$u['id'];
     }
     return $u;
 }
 function need_user(): array { $u = current_user(); if (!$u) fail(401, 'Sila log masuk.'); return $u; }
+// Superadmin: kod persediaan sekali guna (hanya hash disimpan; kod diberi kepada pemilik secara peribadi)
+const ADMIN_SETUP_HASH = '5d738735bd4af3e5350c6d550dc0a257728a259923515877ddcddd26817080dc';
+function need_admin(): array { $u = need_user(); if (($u['role'] ?? '') !== 'superadmin') fail(403, 'Akses superadmin sahaja.'); return $u; }
+function admin_log(int $adminId, string $action, string $target = '', string $detail = ''): void {
+    db()->prepare('INSERT INTO admin_log (admin_id, action, target, detail, ip, ts) VALUES (?,?,?,?,?,?)')->execute([$adminId, $action, mb_substr($target, 0, 120), mb_substr($detail, 0, 255), client_ip(), time()]);
+}
 function end_session(): void {
     $tok = $_COOKIE[COOKIE] ?? '';
     if ($tok) db()->prepare('DELETE FROM sessions WHERE token_hash = ?')->execute([hash('sha256', $tok)]);

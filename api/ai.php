@@ -1,0 +1,66 @@
+<?php
+// JalanBersama — endpoint AI untuk pengguna. Logik dalam ai_lib.php.
+declare(strict_types=1);
+require_once __DIR__ . '/vendor/autoload.php';
+require_once __DIR__ . '/ai_lib.php';
+
+switch ($a) {
+case 'ai_status': {
+    $u = current_user(); $cfg = ai_cfg();
+    $why = ai_ready($cfg);
+    $left = null; if ($u && !$why) { $left = max(0, $cfg['per_user_day'] - ai_usage_now($u['id'])['user_today']); }
+    out(['available' => $why === null, 'reason' => $why, 'features' => $cfg['features'], 'left_today' => $left, 'model' => AI_MODELS[$cfg['model']]]);
+}
+
+case 'ai_extract': {
+    $post(); $u = need_user(); $cfg = ai_cfg();
+    if ($why = ai_ready($cfg)) fail(503, $why);
+    if (!$cfg['features']['extract']) fail(403, 'Ciri AI baca dokumen tidak diaktifkan.');
+    ai_check_limits($cfg, $u['id']);
+    $f = $_FILES['file'] ?? null;
+    if (!$f || $f['error'] !== UPLOAD_ERR_OK) fail(422, 'Fail tidak diterima.');
+    if ($f['size'] > 10 * 1024 * 1024) fail(413, 'Fail terlalu besar untuk AI (maksimum 10 MB).');
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']) ?: '';
+    $b64 = base64_encode((string)file_get_contents($f['tmp_name']));
+    if ($mime === 'application/pdf') $block = ['type' => 'document', 'source' => ['type' => 'base64', 'mediaType' => 'application/pdf', 'data' => $b64]];
+    elseif (in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true)) $block = ['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => $mime, 'data' => $b64]];
+    else fail(415, 'AI hanya boleh membaca PDF atau gambar (JPG, PNG, WEBP).');
+    $system = "Anda membaca dokumen perjalanan (e-tiket penerbangan, tempahan hotel, tiket pengangkutan, atau jadual) untuk app JalanBersama. "
+        . "Ekstrak HANYA maklumat yang benar-benar tertulis dalam dokumen. Jangan teka atau reka nombor penerbangan, PNR, nombor tempahan, harga atau tarikh. "
+        . "Jika sesuatu medan tiada, isi dengan string kosong atau 0. Tarikh dalam format YYYY-MM-DD, masa HH:MM (24 jam). Kod lapangan terbang IATA 3 huruf. "
+        . "'summary' ialah ringkasan 1-2 ayat dalam Bahasa Melayu tentang isi dokumen.";
+    $data = ai_call($u['id'], 'extract', $system, [$block, ['type' => 'text', 'text' => 'Ekstrak maklumat perjalanan daripada dokumen ini.']], schema_extract());
+    out(['result' => $data]);
+}
+
+case 'ai_plan': {
+    $post(); $u = need_user(); $cfg = ai_cfg();
+    if ($why = ai_ready($cfg)) fail(503, $why);
+    if (!$cfg['features']['plan']) fail(403, 'Ciri AI perancang trip tidak diaktifkan.');
+    ai_check_limits($cfg, $u['id']);
+    $b = body();
+    $dest = str('dest', 120); $from = str('from', 80) ?: 'Kuala Lumpur'; $start = str('start', 10);
+    $days = max(1, min(14, (int)($b['days'] ?? 4))); $adults = max(1, min(30, (int)($b['adults'] ?? 2))); $kids = max(0, min(20, (int)($b['kids'] ?? 0)));
+    $style = str('style', 60); $budget = (float)($b['budget'] ?? 0); $interests = str('interests', 400); $halal = !empty($b['halal']);
+    $cur = strtoupper(str('cur', 3)); if (!preg_match('/^[A-Z]{3}$/', $cur)) $cur = 'MYR';
+    if ($dest === '') fail(422, 'Sila isi destinasi.');
+    $system = "Anda perancang perjalanan untuk traveller Malaysia dalam app JalanBersama. Hasilkan pelan trip DIY yang realistik dan boleh terus digunakan.\n"
+        . "Peraturan:\n- Semua teks dalam Bahasa Melayu yang mudah.\n- Gunakan nama tempat sebenar yang boleh dicari di peta (nama rasmi atau nama Inggeris yang biasa).\n"
+        . "- Hari pertama ialah ketibaan dan hari terakhir ialah pulang. Susun aktiviti setiap hari mengikut kawasan supaya tidak berulang-alik.\n"
+        . "- Cadangkan penginapan dekat stesen tren atau pusat pengangkutan, dan jumlah malam = bilangan hari - 1.\n"
+        . "- Semua harga ialah ANGGARAN munasabah dalam mata wang yang diberi (harga tiket masuk sebenar jika diketahui umum). 'per' = 'pax' untuk harga seorang, 'group' untuk kos kongsi (teksi, tol, minyak, sewa kereta).\n"
+        . "- Kos besar ('fixed') termasuk tiket penerbangan pergi-balik dari bandar asal dalam MYR, pengangkutan antara bandar, pas tren, insurans dan sim data jika sesuai.\n"
+        . "- Jangan reka nombor tempahan, nombor penerbangan atau nama hotel yang tidak wujud; gunakan nama penginapan umum (contoh 'Hotel dekat Stesen Ueno') jika tidak pasti.\n"
+        . "- Masa dalam format HH:MM. 'book_early' = true untuk tarikan yang perlu ditempah awal.\n"
+        . ($halal ? "- Kumpulan ini Muslim: utamakan makanan halal atau mesra Muslim, sediakan masa untuk solat, dan nyatakan masjid berdekatan jika relevan.\n" : "")
+        . "- 'notes' ialah nota penting ringkas (maksimum 3 ayat). 'tips' ialah 3-6 petua praktikal untuk destinasi ini.";
+    $req = "Destinasi: $dest\nBertolak dari: $from\nTarikh mula: " . ($start ?: 'belum ditetapkan') . "\nBilangan hari: $days\nAhli: $adults dewasa, $kids kanak-kanak\n"
+        . "Jenis trip: " . ($style ?: 'percutian biasa') . "\nMata wang destinasi: $cur\n" . ($budget > 0 ? "Bajet keseluruhan: RM " . number_format($budget, 0) . "\n" : '')
+        . ($interests !== '' ? "Minat / permintaan khas: $interests\n" : '') . "Hasilkan tepat $days hari dalam 'days'.";
+    $data = ai_call($u['id'], 'plan', $system, [['type' => 'text', 'text' => $req]], schema_plan($cur));
+    out(['plan' => $data, 'meta' => ['dest' => $dest, 'from' => $from, 'start' => $start, 'days' => $days, 'adults' => $adults, 'kids' => $kids, 'cur' => $cur, 'style' => $style, 'budget' => $budget]]);
+}
+
+default:
+    fail(404, 'Tindakan AI tidak dikenali.');
+}

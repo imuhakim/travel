@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Superadmin · JalanBersama</title>
+<link rel="icon" href="../app/icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../app/css/app.css?v=6">
+<link rel="stylesheet" href="admin.css?v=1">
+</head>
+<body class="admin">
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="./"><span class="mark"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M14 5l7 7-7 7"/></svg></span><span class="brand-t">JalanBersama</span><span class="adm-badge">Superadmin</span></a>
+    <div class="spacer"></div>
+    <span class="small muted" id="who"></span>
+    <button class="btn sm" id="logoutBtn" hidden>Log keluar</button>
+  </div>
+</header>
+<div class="shell">
+  <nav class="sidenav" id="sidenav" aria-label="Menu admin" hidden></nav>
+  <main class="wrap">
+    <nav class="tabs" id="tabs" hidden></nav>
+    <div id="view"><div class="loading"><span class="spinner"></span>Memuatkan…</div></div>
+  </main>
+</div>
+<div id="layer"></div>
+<script type="module" src="admin.js?v=1"></script>
+</body>
+</html>

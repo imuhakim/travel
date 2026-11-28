@@ -10,8 +10,8 @@ Perancang itinerari dan kalkulator kos perjalanan untuk traveller DIY.
 - Data disimpan dalam pelayar (localStorage). Tiada server, tiada API berbayar.
 
 Struktur:
-- `index.html` — landing page (https://travel.jagung.my)
-- `app/` — aplikasi JalanBersama (https://travel.jagung.my/app/)
+- `index.html` — landing page (https://jalanbersama.jagung.my)
+- `app/` — aplikasi JalanBersama (https://jalanbersama.jagung.my/app/)
 - `api/` — backend PHP + MySQL (akaun, sync, kongsi, lampiran)
 
 Push ke `main` auto-deploy ke Hostinger.

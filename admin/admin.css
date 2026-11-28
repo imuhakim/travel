@@ -1,0 +1,54 @@
+/* Ruang superadmin: guna token & komponen app, tambah jadual dan borang padat */
+.adm-badge{font-family:var(--f-body);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--amber-soft);color:var(--amber);border-radius:99px;padding:2px 9px;margin-left:4px}
+.admin .wrap{max-width:1240px}
+.auth{max-width:420px;margin:6vh auto 0}
+.auth .card{padding:28px}
+.auth h1{font-size:26px;margin-bottom:6px}
+.auth form{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+.err{color:var(--danger);font-size:13.5px;min-height:1.2em;margin:0}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.kcard{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);outline:1px solid var(--line-2);padding:16px 18px}
+.kcard span{display:block;font-size:12.5px;color:var(--muted);font-weight:600}
+.kcard b{display:block;font-family:var(--f-display);font-size:28px;line-height:1.15;margin-top:4px}
+.kcard small{color:var(--muted);font-size:12.5px}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;margin-top:14px}
+@media (max-width:900px){.two{grid-template-columns:1fr}}
+.bars{display:flex;align-items:flex-end;gap:6px;height:140px;padding-top:10px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.bars i{display:block;width:100%;background:var(--accent);border-radius:6px 6px 2px 2px;min-height:2px}
+.bars small{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.bars em{font-style:normal;font-size:11px;font-weight:700}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar input{max-width:320px}
+.tbl-card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);outline:1px solid var(--line-2);overflow-x:auto}
+table.adm{width:100%;border-collapse:collapse;font-size:13.5px}
+.adm th,.adm td{padding:10px 12px;border-bottom:1px solid var(--line-2);text-align:left;vertical-align:middle}
+.adm th{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;white-space:nowrap;background:var(--surface-2)}
+.adm td.n{text-align:right;font-variant-numeric:tabular-nums}
+.adm tr:last-child td{border-bottom:0}
+.adm td b{font-weight:600}
+.adm td small{display:block;color:var(--muted);font-size:12px}
+.adm .acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;font-size:13px;color:var(--muted)}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.formgrid .full{grid-column:1/-1}
+@media (max-width:640px){.formgrid{grid-template-columns:1fr}}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line-2)}
+.switch:last-child{border-bottom:0}
+.switch b{display:block;font-size:14.5px}
+.switch small{color:var(--muted);font-size:12.5px}
+.tog{position:relative;width:46px;height:26px;flex:none}
+.tog input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.tog span{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:background .15s}
+.tog span::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.tog input:checked + span{background:var(--accent)}
+.tog input:checked + span::after{transform:translateX(20px)}
+.tog input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+.status-pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;border-radius:99px;padding:3px 10px}
+.status-pill.on{background:var(--ok-soft);color:var(--ok)}
+.status-pill.off{background:var(--surface-2);color:var(--muted)}
+.status-pill.warn{background:var(--danger-soft);color:var(--danger)}
+.meter{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:var(--accent)}
+.meter i.hi{background:var(--danger)}
+.codebox{font-family:ui-monospace,Consolas,monospace;background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:15px;letter-spacing:.04em;user-select:all;word-break:break-all}
