@@ -34,7 +34,25 @@ function db(): PDO {
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
     migrate($pdo, $c['driver'] ?? 'mysql');
+    backup_daily($pdo);
     return $pdo;
+}
+
+// Backup harian ringan: salinan JSON (gzip) semua jadual di luar folder web. Simpan 14 hari terakhir.
+function backup_daily(PDO $pdo): void {
+    $dir = jk_config()['data_dir'] . '/backups'; $today = date('Y-m-d');
+    $file = "$dir/jalankira-$today.json.gz";
+    if (is_file($file)) return;
+    if (!is_dir($dir) && !@mkdir($dir, 0750, true)) return;
+    $lock = @fopen("$dir/.lock", 'c'); if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return;
+    try {
+        $dump = ['created' => date('c')];
+        foreach (['users', 'trips', 'trip_members', 'trip_invites', 'files'] as $t) $dump[$t] = $pdo->query("SELECT * FROM $t")->fetchAll();
+        @file_put_contents($file, gzencode(json_encode($dump, JSON_UNESCAPED_UNICODE), 6));
+        $all = glob("$dir/jalankira-*.json.gz") ?: []; sort($all);
+        foreach (array_slice($all, 0, max(0, count($all) - 14)) as $old) @unlink($old);
+    } catch (Throwable $e) { error_log('[jalankira] backup: ' . $e->getMessage()); }
+    finally { flock($lock, LOCK_UN); fclose($lock); }
 }
 
 function migrate(PDO $pdo, string $driver): void {
