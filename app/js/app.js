@@ -143,16 +143,38 @@ function renderHeader() {
   document.getElementById("newTripBtn").hidden = !!R.shareView;
   setSync(R.user ? R.sync === "off" ? "ok" : R.sync : "off");
 }
-function tripSwitcher() {
-  const body = `<div class="triplist">${S.trips.map(x => { const tt = C.totals(x); return `<button type="button" class="tripitem" data-act="pick-trip" data-id="${x.id}" aria-current="${x.id === S.cur}">
-      <span class="ti-ic">${svg(I.plane)}</span><span class="ti-t"><b>${esc(x.name)}</b><small>${esc(x.dest || "")}${tripDates(x, true) ? " · " + tripDates(x, true) : ""}</small></span><span class="num ti-amt">${RM(tt.total)}</span></button>`; }).join("")}</div>
-    <button type="button" class="btn primary" data-act="new-trip" style="width:100%;margin-top:12px">${svg(I.plus)}${t("Trip baru")}</button>`;
+const tripEnded = x => { const d = C.dayDateObj(x, x.days.length - 1); if (!d) return false; const n = new Date(); n.setHours(0, 0, 0, 0); return d < n; };
+function tripSwitcher(showArch) {
+  const act = S.trips.filter(x => !x.archived), arch = S.trips.filter(x => x.archived), ended = act.filter(tripEnded);
+  const row = x => { const tt = C.totals(x), ro = x.server && x.server.role !== "owner";
+    return `<div class="triprow${x.archived ? " arch" : ""}"><button type="button" class="tripitem" data-act="pick-trip" data-id="${x.id}" aria-current="${x.id === S.cur}">
+      <span class="ti-ic">${svg(I.plane)}</span><span class="ti-t"><b>${esc(x.name)}</b><small>${esc(x.dest || "")}${tripDates(x, true) ? " · " + tripDates(x, true) : ""}${tripEnded(x) ? " · " + t("Sudah tamat") : ""}</small></span><span class="num ti-amt">${RM(tt.total)}</span></button>
+      <div class="ti-acts">${x.archived ? `<button type="button" class="ti-b" data-act="unarch-trip" data-id="${x.id}" title="${t("Pulihkan")}" aria-label="${t("Pulihkan")} ${esc(x.name)}">↩</button>`
+        : `<button type="button" class="ti-b" data-act="arch-trip" data-id="${x.id}" title="${t("Arkibkan")}" aria-label="${t("Arkibkan")} ${esc(x.name)}">${svg('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>')}</button>`}
+        <button type="button" class="ti-b del" data-act="rm-trip" data-id="${x.id}" title="${ro ? t("Keluar daripada trip") : t("Padam")}" aria-label="${ro ? t("Keluar daripada trip") : t("Padam")} ${esc(x.name)}">${svg('<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12"/>')}</button></div></div>`; };
+  const body = `<div class="triplist">${act.map(row).join("") || `<p class="small muted">${t("Tiada trip aktif. Buka trip diarkib atau buat trip baru.")}</p>`}</div>
+    ${ended.length > 1 ? `<button type="button" class="btn sm ghost" data-act="arch-ended" style="margin-top:10px">${t("Arkibkan semua yang sudah tamat ({n})", { n: ended.length })}</button>` : ""}
+    <button type="button" class="btn primary" data-act="new-trip" style="width:100%;margin-top:12px">${svg(I.plus)}${t("Trip baru")}</button>
+    ${arch.length ? `<details class="archbox" ${showArch ? "open" : ""}><summary>${t("Diarkib")} (${arch.length})</summary><p class="small muted">${t("Trip diarkib disembunyikan daripada senarai tetapi tidak dipadam. Tekan ↩ untuk pulihkan.")}</p><div class="triplist">${arch.map(row).join("")}</div></details>` : ""}`;
   sheet(t("Trip saya"), body, null, null);
+}
+async function removeTrip(tr) {
+  if (R.user && tr.server?.version) { await A.api(tr.server.role === "owner" ? "delete" : "leave", { id: tr.id }); }
+  S.trips = S.trips.filter(x => x.id !== tr.id);
+  if (!S.trips.length) S.trips.push(C.fromTemplate("tokyo"));
+  if (!S.trips.some(x => x.id === S.cur)) { S.cur = (S.trips.find(x => !x.archived) || S.trips[0]).id; S.tab = "summary"; R.dayIdx = null; R.todayIdx = null; }
+  persist();
+}
+function setArchived(list, on) {
+  list.forEach(x => { x.archived = on; touch(x); });
+  if (on && list.some(x => x.id === S.cur)) { const nx = S.trips.find(x => !x.archived); if (nx) { S.cur = nx.id; S.tab = "summary"; R.dayIdx = null; R.todayIdx = null; } }
+  persist();
 }
 function renderBanner() {
   const el = document.getElementById("banner"); const tr = T();
   if (R.shareView) { el.innerHTML = `<div class="banner"><span class="grow">${t("Anda melihat trip yang dikongsi (baca sahaja).")}</span><button class="btn sm primary" data-act="fork-share">${t("Salin ke trip saya")}</button><button class="btn sm" data-act="exit-share">${t("Tutup")}</button></div>`; return; }
   if (tr.server?.role === "view") { el.innerHTML = `<div class="banner"><span class="grow">${t("Anda ahli baca sahaja untuk trip ini.")}</span></div>`; return; }
+  if (tr.archived) { el.innerHTML = `<div class="banner"><span class="grow">${t("Trip ini diarkibkan. Ia tidak dipaparkan dalam senarai trip aktif.")}</span><button class="btn sm primary" data-act="unarch-trip" data-id="${tr.id}">${t("Pulihkan")}</button></div>`; return; }
   if (!R.online) { el.innerHTML = `<div class="banner"><span class="grow">${t("Tiada sambungan internet. Perubahan disimpan dalam telefon dan akan disegerakkan bila talian kembali.")}</span></div>`; return; }
   el.innerHTML = "";
 }
@@ -1150,22 +1172,102 @@ const destDatalist = () => `<datalist id="dest-list">${[...new Set(ALL_DESTS.map
 const showTab = box => { const a = box.querySelector(".dtab.on"), bar = a?.parentElement; if (bar) bar.scrollLeft = a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2; };
 const pickedDest = key => { const [r, i] = key.split(":"); return DESTS[r][+i]; };
 const AI_BUDGET = [["Jimat", "Paling jimat: hostel/hotel bajet, makan kedai biasa, pengangkutan awam"], ["Sederhana", "Hotel 3 bintang dekat stesen, campuran aktiviti percuma & berbayar"], ["Selesa", "Hotel 4 bintang, lebih banyak teksi dan aktiviti berbayar"], ["Mewah", "Hotel 5 bintang, pengalaman premium"]];
+/* ---------- Persona wizard: balasan mesra tanpa panggilan API (percuma, segera) ---------- */
+const DEST_TALK = {
+  "Umrah": "Masya-Allah, semoga dipermudahkan perjalanan ke Tanah Suci. Saya akan susun masa ibadah di Masjidil Haram dan Masjid Nabawi, ziarah, serta masa rehat supaya tak terlalu penat.",
+  "Tokyo": "Tokyo! Bandar yang tak pernah tidur, dari Shibuya Crossing sampai Asakusa. Saya akan kumpul tempat ikut kawasan supaya jimat masa naik tren.",
+  "Osaka & Kyoto": "Osaka untuk makan, Kyoto untuk kuil dan suasana Jepun lama. Gabungan yang sangat best!",
+  "Hokkaido": "Hokkaido! Salji, ladang bunga dan makanan laut yang segar. Pengangkutan di sana jauh-jauh, jadi saya akan rancang laluan dengan teliti.",
+  "Seoul": "Seoul! Istana, kafe comel, shopping di Myeongdong. Banyak restoran mesra Muslim di sekitar Itaewon juga.",
+  "Jeju": "Jeju, pulau cantik dengan pantai dan gunung berapi. Sewa kereta paling senang di sana.",
+  "Bangkok": "Bangkok memang syurga makan dan shopping, harga pun mesra poket. Saya elakkan jadual yang terlalu padat sebab trafiknya.",
+  "Hatyai": "Hatyai, dekat dan mudah. Sesuai untuk trip pendek makan-makan dan shopping.",
+  "Bali": "Bali! Pantai, sawah padi bertingkat dan matahari terbenam yang cantik. Saya akan bahagikan ikut kawasan sebab jarak di Bali agak jauh.",
+  "Bandung": "Bandung, kegemaran ramai orang Malaysia. Udara sejuk, factory outlet dan kebun teh!",
+  "Istanbul": "Istanbul, di mana Eropah bertemu Asia. Masjid Biru, Hagia Sophia dan Bosphorus memang wajib.",
+  "Cappadocia": "Cappadocia! Belon udara panas waktu subuh memang pengalaman sekali seumur hidup.",
+  "Taipei": "Taipei selamat, bersih dan pasar malamnya meriah. Banyak juga restoran mesra Muslim.",
+  "Singapura": "Singapura, dekat dan senang. Sesuai untuk trip pendek bersama keluarga.",
+  "Hanoi": "Hanoi, bandar lama yang penuh warna. Dari sini boleh juga ke Ha Long Bay.",
+  "Paris": "Paris! Menara Eiffel, Louvre dan kafe tepi jalan. Saya akan pastikan tiket tarikan utama ditanda untuk tempah awal.",
+  "London": "London, penuh muzium percuma dan sejarah. Pengangkutan awamnya pun mudah.",
+  "Dubai": "Dubai, bandar serba moden: Burj Khalifa, safari padang pasir dan pusat beli-belah gergasi.",
+  "Kaherah": "Kaherah! Piramid Giza dan sejarah ribuan tahun sedang menanti.",
+  "Kashmir": "Kashmir, syurga di bumi. Gunung bersalji dan tasik Dal yang tenang.",
+  "Maldives": "Maldives, air biru jernih dan resort atas air. Sesuai sangat untuk bulan madu!",
+  "Zurich & Interlaken": "Switzerland! Pergunungan Alps memang cantik, tapi kosnya tinggi. Saya akan cari cara jimat seperti pas tren.",
+  "Sydney": "Sydney, Opera House dan pantai Bondi. Musim di sana terbalik dengan hemisfera utara."
+};
+const REGION_TALK = {
+  sea: "Dekat dengan Malaysia, jadi tiket flight biasanya berpatutan.",
+  east: "Asia Timur memang popular. Saya akan pilih tempat makan yang mesra Muslim.",
+  south: "Pilihan menarik! Budaya dan pemandangannya sangat berbeza.",
+  me: "Timur Tengah kaya dengan sejarah Islam. Saya akan masukkan tempat bersejarah yang bermakna.",
+  eu: "Destinasi Eropah yang menarik. Saya akan susun laluan perjalanan supaya cekap dan jimat masa.",
+  af: "Afrika, destinasi yang jarang orang pilih. Mesti pengalaman yang luar biasa.",
+  am: "Jauh tapi berbaloi! Saya akan pastikan jadual hari pertama ringan untuk lawan jet lag.",
+  oc: "Oseania, alam semula jadi yang memukau. Ingat peraturan biosekuriti yang ketat ya."
+};
+const STYLE_TALK = {
+  "Keluarga": "jadual santai dengan tempat mesra kanak-kanak",
+  "Umrah / ibadah": "keutamaan pada ibadah dan masa solat",
+  "Bajet / backpacker": "pengangkutan awam dan makanan murah tapi sedap",
+  "Selesa": "hotel yang selesa dekat stesen",
+  "Mewah": "pengalaman premium dan hotel terbaik",
+  "Bulan madu": "tempat romantik dan suasana tenang",
+  "Rombongan pejabat": "aktiviti berkumpulan dan pengangkutan sewa",
+  "Alam semula jadi": "taman, gunung dan pemandangan cantik",
+  "Makan-makan": "senarai tempat makan yang wajib cuba",
+  "Membeli-belah": "pusat beli-belah dan pasar terbaik",
+  "Sejarah & budaya": "muzium dan tempat bersejarah"
+};
+const SOUTH = ["AU", "NZ", "FJ", "ZA", "AR", "BR", "PE", "MU"], TROPIC = ["MY", "SG", "ID", "TH", "VN", "PH", "KH", "LA", "MM", "BN", "MV", "LK"];
+function seasonTalk(cc, start) {
+  const d = parseD(start); if (!d || !cc) return "";
+  const m = d.getMonth();
+  if (TROPIC.includes(cc)) return m >= 10 || m <= 1 ? t("Musim tengkujuh mungkin ada hujan, jadi saya akan sediakan aktiviti pilihan dalam bangunan.") : t("Cuaca panas lembap, jangan lupa sunblock dan air.");
+  if (["SA", "AE", "QA", "OM", "EG", "JO"].includes(cc)) return m >= 4 && m <= 8 ? t("Musim panas di sana sangat terik, saya akan elakkan aktiviti luar waktu tengah hari.") : t("Cuaca lebih nyaman pada bulan ini, sesuai untuk berjalan.");
+  let s = m <= 1 || m === 11 ? 0 : m <= 4 ? 1 : m <= 7 ? 2 : 3; if (SOUTH.includes(cc)) s = (s + 2) % 4;
+  return [t("Waktu itu musim sejuk di sana. Bawa jaket tebal, dan saya akan selitkan aktiviti dalam bangunan."), t("Musim bunga, cuaca nyaman dan bunga mula mekar!"), t("Musim panas, siang panjang jadi banyak masa untuk berjalan."), t("Musim luruh, daun bertukar warna. Antara masa paling cantik!")][s];
+}
 function aiWizard(host, sheetForm) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const W = { step: 0, region: "pop", dest: "", cc: "", start: "", end: "", adults: 2, kids: 0, styles: [], budgetLevel: "", budget: 0, interests: "", halal: true, view: new Date(today.getFullYear(), today.getMonth(), 1), busy: false, plan: null, meta: null, editing: null };
   const styleText = () => W.styles.map(s => t(s)).join(", ");
+  const known = (S.prefs?.me || R.user?.name || "").trim().split(/\s+/)[0] || "";
+  W.name = known;
+  const nm = () => W.name ? esc(W.name) : "";
+  const hi = x => W.name ? `${nm()}, ${x.charAt(0).toLowerCase() + x.slice(1)}` : x;
   const Q = [
-    { k: "dest", q: t("Assalamualaikum! Nak pergi mana kali ni?"), a: () => W.dest },
-    { k: "date", q: t("Bila nak pergi, dan bila balik?"), a: () => W.start && W.end ? `${shortDate(W.start)} → ${shortDate(W.end)} · ${nightsText(W.start, W.end)}` : "" },
-    { k: "pax", q: t("Siapa yang ikut?"), a: () => t("{a} dewasa", { a: W.adults }) + (W.kids ? ", " + t("{k} kanak-kanak", { k: W.kids }) : "") },
-    { k: "style", q: t("Trip macam mana yang anda mahu? (boleh pilih lebih dari satu)"), a: () => styleText() },
-    { k: "budget", q: t("Berapa bajet lebih kurang?"), a: () => W.budgetLevel ? t(W.budgetLevel) + (W.budget ? ` · RM ${W.budget.toLocaleString("en-MY")}` : "") : "" },
-    { k: "extra", q: t("Ada permintaan khas? (boleh langkau)"), a: () => [W.interests, W.halal ? t("Utamakan halal & masa solat") : ""].filter(Boolean).join(" · ") || t("Tiada") }
+    ...(known ? [] : [{ k: "name", q: () => t("Assalamualaikum! Saya pembantu trip JalanBersama ✦. Sebelum kita mula, boleh saya tahu nama anda?"), a: () => W.name,
+      r: () => t("Selamat berkenalan, {n}! Saya akan bantu rancang trip anda dari A sampai Z. Jom mula!", { n: nm() }) }]),
+    { k: "dest", q: () => known ? t("Assalamualaikum {n}! Seronok jumpa lagi. Nak pergi mana kali ni?", { n: nm() }) : hi(t("Nak pergi mana kali ni?")), a: () => W.dest,
+      r: () => { const hit = findDest(W.dest), reg = hit ? REGIONS.find(r => r.cc.includes(hit[1]))?.k : REGIONS.find(r => r.cc.includes(W.cc))?.k;
+        const talk = (hit && DEST_TALK[hit[0]]) || (reg && REGION_TALK[reg]) || t("Pilihan yang menarik! Saya akan cari tempat-tempat terbaik di sana.");
+        return `${hit && DEST_TALK[hit[0]] ? "" : esc(W.dest.split(",")[0]) + "! "}${esc(t(talk))}`; } },
+    { k: "date", q: () => hi(t("Bila nak pergi, dan bila balik?")), a: () => W.start && W.end ? `${shortDate(W.start)} → ${shortDate(W.end)} · ${nightsText(W.start, W.end)}` : "",
+      r: () => { const n = Math.round((parseD(W.end) - parseD(W.start)) / DAY_MS) + 1;
+        const len = n <= 3 ? t("Trip pendek tapi padat, saya akan fokus pada yang paling penting.") : n <= 7 ? t("Tempoh yang ngam untuk merasa suasana di sana tanpa tergesa-gesa.") : t("Trip panjang, best! Saya akan selitkan hari rehat supaya tak penat.");
+        return `${nightsText(W.start, W.end)}. ${len} ${seasonTalk(W.cc, W.start)}`; } },
+    { k: "pax", q: () => hi(t("Siapa yang ikut?")), a: () => t("{a} dewasa", { a: W.adults }) + (W.kids ? ", " + t("{k} kanak-kanak", { k: W.kids }) : ""),
+      r: () => W.kids ? t("Bawa si kecil, mesti meriah! Saya akan pilih tempat mesra kanak-kanak dan jadual yang tak terlalu padat.")
+        : W.adults === 1 ? t("Solo travel, bebas ikut rentak sendiri! Saya akan pilih kawasan penginapan yang selamat dan mudah.")
+        : W.adults === 2 ? t("Berdua, seronok! Senang nak bergerak ke mana-mana.")
+        : W.adults >= 5 ? t("Ramai-ramai lagi meriah! Kos teksi atau van sewa boleh dikongsi, jadi lebih jimat seorang.") : t("Geng kecil yang best. Saya akan kira kos kongsi supaya adil.") },
+    { k: "style", q: () => hi(t("Trip macam mana yang anda mahu? Boleh pilih lebih dari satu.")), a: () => styleText(),
+      r: () => { const bits = W.styles.map(x => STYLE_TALK[x]).filter(Boolean).map(x => t(x)); return bits.length ? t("Noted! Saya akan utamakan {x}.", { x: bits.length > 1 ? bits.slice(0, -1).join(", ") + " " + t("dan") + " " + bits[bits.length - 1] : bits[0] }) : t("Baik, noted!"); } },
+    { k: "budget", q: () => hi(t("Berapa bajet lebih kurang?")), a: () => W.budgetLevel ? t(W.budgetLevel) + (W.budget ? ` · RM ${W.budget.toLocaleString("en-MY")}` : "") : "",
+      r: () => { const pax = W.adults + W.kids, per = W.budget ? ` ${t("Lebih kurang {x} seorang.", { x: RM(W.budget / Math.max(1, pax)) })}` : "";
+        return ({ Jimat: t("Jimat tapi tetap best, saya suka cabaran ni!"), Sederhana: t("Seimbang antara selesa dan jimat, pilihan paling popular."), Selesa: t("Selesa, kurang penat. Saya akan pilih hotel dan pengangkutan yang memudahkan."), Mewah: t("Sekali-sekala manjakan diri, kenapa tidak!") }[W.budgetLevel] || t("Baik, saya akan cuba kekalkan dalam bajet ini.")) + per; } },
+    { k: "extra", q: () => hi(t("Ada apa-apa permintaan khas? Boleh langkau kalau tiada.")), a: () => [W.interests, W.halal ? t("Utamakan halal & masa solat") : ""].filter(Boolean).join(" · ") || t("Tiada"),
+      r: () => W.interests ? t("Baik, saya ambil kira: {x}.", { x: esc(W.interests) }) : t("Okey, tiada masalah.") }
   ];
+  const QK = k => Q.find(x => x.k === k);
   const SUM = Q.length, DRAFT = Q.length + 1;
   const bot = q => `<div class="bub bot"><span class="bav">✦</span><p>${q}</p></div>`;
   const nav = (nextKey, enabled = true, label) => `<div class="wz-nav">${W.step > 0 ? `<button type="button" class="btn ghost sm" data-back>← ${t("Kembali")}</button>` : "<span></span>"}${nextKey ? `<button type="button" class="btn primary" data-next="${nextKey}" ${enabled ? "" : "disabled"}>${label || t("Seterusnya")} →</button>` : ""}</div>`;
   function inputFor(k) {
+    if (k === "name") return `<div class="wz-in"><input id="wz-name" maxlength="40" placeholder="${t("Nama anda, cth. Nurul")}" value="${esc(W.name)}" autocomplete="given-name">${nav("name")}</div>`;
     if (k === "dest") return `<div class="wz-in">${destPickerHTML(W)}
       <input id="wz-dest" list="dest-list" placeholder="${t("Atau taip destinasi, cth. Hanoi")}" value="${esc(W.dest)}" autocomplete="off">${destDatalist()}${nav("dest")}</div>`;
     if (k === "date") return `<div class="wz-in">${calHTML(W)}<p class="wz-hint" id="wz-dhint">${W.start && W.end ? `<b>${nightsText(W.start, W.end)}</b> · ${shortDate(W.start)} → ${shortDate(W.end)}` : W.start ? t("Sekarang tekan tarikh balik.") : t("Tekan tarikh pergi.")}</p>
@@ -1183,11 +1285,11 @@ function aiWizard(host, sheetForm) {
   }
   function summaryHTML() {
     const c = COUNTRIES[W.cc];
-    return `${bot(t("Baik! Ini yang saya akan rancang:"))}<div class="wz-sum">
+    return `${bot(W.name ? t("Baik {n}! Ini yang saya akan rancang untuk anda:", { n: nm() }) : t("Baik! Ini yang saya akan rancang:"))}<div class="wz-sum">
       <div><span>${t("Destinasi")}</span><b>${esc(W.dest)}${c && !W.dest.includes(c.n) ? ` <small>· ${esc(c.n)}</small>` : ""}</b></div>
       <div><span>${t("Tarikh")}</span><b>${shortDate(W.start)} → ${shortDate(W.end)}</b><small>${nightsText(W.start, W.end)}</small></div>
-      <div><span>${t("Ahli")}</span><b>${Q[2].a()}</b></div><div><span>${t("Jenis trip")}</span><b>${esc(styleText())}</b></div>
-      <div><span>${t("Bajet")}</span><b>${esc(Q[4].a())}</b></div><div><span>${t("Permintaan")}</span><b>${esc(Q[5].a())}</b></div></div>
+      <div><span>${t("Ahli")}</span><b>${QK("pax").a()}</b></div><div><span>${t("Jenis trip")}</span><b>${esc(styleText())}</b></div>
+      <div><span>${t("Bajet")}</span><b>${esc(QK("budget").a())}</b></div><div><span>${t("Permintaan")}</span><b>${esc(QK("extra").a())}</b></div></div>
       ${aiNotice("plan")}
       ${R.ai?.left_today != null && aiReady("plan") ? `<p class="small muted" style="margin:8px 0 0">${t("Baki AI hari ini: {n}", { n: R.ai.left_today })}${!R.user ? " · " + t("log masuk untuk had lebih tinggi") : ""}</p>` : ""}
       <p class="err small" id="wz-err" style="color:var(--danger);margin:8px 0 0" role="alert"></p>
@@ -1211,7 +1313,7 @@ function aiWizard(host, sheetForm) {
   }
   function draftHTML() {
     const p = W.plan, tr = planToTrip(p, W.meta, W.cc), tt = C.totals(tr);
-    return `${bot(t("Siap! Ini draf trip anda. Semak dan ubah apa yang perlu sebelum simpan. Tekan ✎ untuk ubah, ✕ untuk buang."))}
+    return `${bot((W.name ? t("Siap, {n}!", { n: nm() }) + " " : t("Siap!") + " ") + t("Ini draf trip anda. Semak dan ubah apa yang perlu sebelum simpan. Tekan ✎ untuk ubah, ✕ untuk buang."))}
       <div class="draft">
         <div class="draft-h"><div><span class="eyebrow">${t("Draf")}</span><input class="draft-name" id="dr-name" value="${esc(p.name)}" aria-label="${t("Nama trip")}"></div><div class="draft-tot"><small>${t("Anggaran")}</small><b class="num">${RM(tt.total)}</b><small>${RM(tt.total / C.pax(tr))} ${t("seorang")}</small></div></div>
         ${p.stays?.length ? `<h4 class="eyebrow">${t("Penginapan")}</h4>${p.stays.map((s, i) => editRow("stay", 0, i, s)).join("")}` : ""}
@@ -1229,8 +1331,8 @@ function aiWizard(host, sheetForm) {
     let h = "";
     const upto = Math.min(W.step, Q.length);
     for (let i = 0; i < Q.length; i++) {
-      if (i < upto) h += `${bot(Q[i].q)}<button type="button" class="bub me" data-edit="${i}" title="${t("Tekan untuk ubah")}"><p>${esc(Q[i].a())}</p><span class="ed">${t("Ubah")}</span></button>`;
-      else if (i === W.step) { h += bot(Q[i].q) + inputFor(Q[i].k); break; }
+      if (i < upto) { h += `${bot(Q[i].q())}<button type="button" class="bub me" data-edit="${i}" title="${t("Tekan untuk ubah")}"><p>${esc(Q[i].a())}</p><span class="ed">${t("Ubah")}</span></button>`; const rr = Q[i].r?.(); if (rr) h += bot(rr); }
+      else if (i === W.step) { h += bot(Q[i].q()) + inputFor(Q[i].k); break; }
     }
     if (W.step === SUM) h += summaryHTML();
     if (W.step === DRAFT && W.plan) h += draftHTML();
@@ -1247,6 +1349,7 @@ function aiWizard(host, sheetForm) {
     host.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { W.step = +b.dataset.edit; render(); });
     host.querySelectorAll("[data-region]").forEach(b => b.onclick = () => { W.region = b.dataset.region; const v = host.querySelector("#wz-dest")?.value; render(); const inp = host.querySelector("#wz-dest"); if (inp && v != null) inp.value = v; });
     host.querySelectorAll("[data-dpick]").forEach(b => b.onclick = () => { const d = pickedDest(b.dataset.dpick); W.dest = destFull(d); W.cc = d[1]; if (d[2] && !W.styles.includes(d[2])) W.styles.push(d[2]); advance(); });
+    const ni = host.querySelector("#wz-name"); if (ni) { setTimeout(() => ni.focus(), 60); ni.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); host.querySelector('[data-next="name"]').click(); } }); }
     const di = host.querySelector("#wz-dest");
     if (di) di.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); host.querySelector('[data-next="dest"]').click(); } });
     host.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => { W.view = new Date(W.view.getFullYear(), W.view.getMonth() + +b.dataset.nav, 1); render(); });
@@ -1259,6 +1362,7 @@ function aiWizard(host, sheetForm) {
     host.querySelectorAll("[data-int]").forEach(b => b.onclick = () => { const ta = host.querySelector("#wz-int"), v = b.dataset.int; const parts = ta.value.split(/,\s*/).filter(Boolean); const i = parts.indexOf(v); if (i >= 0) parts.splice(i, 1); else parts.push(v); ta.value = parts.join(", "); b.classList.toggle("on", i < 0); });
     host.querySelectorAll("[data-next]").forEach(b => b.onclick = async () => {
       const k = b.dataset.next;
+      if (k === "name") { const v = host.querySelector("#wz-name").value.trim().replace(/\s+/g, " "); if (!v) { host.querySelector("#wz-name").focus(); return; } W.name = v.split(" ")[0]; S.prefs = S.prefs || {}; S.prefs.me = v; persist(); }
       if (k === "dest") {
         const v = host.querySelector("#wz-dest").value.trim(); if (!v) { host.querySelector("#wz-dest").focus(); return; }
         if (v !== W.dest) { W.dest = v; W.cc = ""; const hit = findDest(v); if (hit) { W.dest = destFull(hit); W.cc = hit[1]; if (hit[2] && !W.styles.includes(hit[2])) W.styles.push(hit[2]); } }
@@ -1603,6 +1707,8 @@ function doPrint() {
   setTimeout(() => window.print(), 50);
 }
 let toastT; function toast(m) { clearTimeout(toastT); let el = document.querySelector(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); } el.textContent = m; toastT = setTimeout(() => el.remove(), 2600); }
+function toastUndo(m, undo) { toast(m); const el = document.querySelector(".toast"); clearTimeout(toastT); const b = document.createElement("button"); b.type = "button"; b.className = "toast-undo"; b.textContent = t("Batal"); b.onclick = () => { clearTimeout(toastT); el.remove(); undo(); }; el.append(" ", b); toastT = setTimeout(() => el.remove(), 6000); }
+const inSwitcher = () => !!document.querySelector("#sheetForm .triplist");
 
 /* ================= menu, tema, bahasa ================= */
 function applyTheme() { const th = S.prefs.theme; if (th === "dark" || th === "light") document.documentElement.setAttribute("data-theme", th); else document.documentElement.removeAttribute("data-theme"); }
@@ -1669,8 +1775,13 @@ document.addEventListener("click", e => {
     "import": () => { const v = document.getElementById("s-import").value.trim(); try { const p = JSON.parse(v); if (!p.days) throw 0; const n = C.migrate(Object.assign(p, { id: uid(), server: null })); S.trips.push(n); S.cur = n.id; S.tab = "plan"; touch(n); render(); toast(t("Trip diimport")); } catch (er) { toast(t("Kod tidak sah. Salin semula kod sandaran penuh.")); } },
     "dup": () => { const c = C.clone(stripLocal(tr)); c.id = uid(); c.name += " " + t("(salinan)"); S.trips.push(C.migrate(c)); S.cur = c.id; touch(S.trips[S.trips.length - 1]); render(); toast(t("Trip disalin")); },
     "del-trip": async () => { if (!a.dataset.armed) { a.dataset.armed = 1; a.textContent = t("Tekan lagi untuk sahkan"); return; }
-      if (R.user && tr.server?.version) { try { await A.api(tr.server.role === "owner" ? "delete" : "leave", { id: tr.id }); } catch (er) { toast(er.message); return; } }
-      S.trips = S.trips.filter(x => x.id !== tr.id); if (!S.trips.length) S.trips.push(C.fromTemplate("tokyo")); S.cur = S.trips[0].id; S.tab = "plan"; persist(); render(); toast(t("Trip dipadam")); },
+      try { await removeTrip(tr); } catch (er) { toast(er.message); return; } render(); toast(t("Trip dipadam")); },
+    "arch-trip": () => { const x = S.trips.find(y => y.id === a.dataset.id); if (!x) return; setArchived([x], true); render(); tripSwitcher(); toastUndo(t("“{n}” diarkibkan", { n: x.name }), () => { setArchived([x], false); render(); tripSwitcher(); }); },
+    "unarch-trip": () => { const x = S.trips.find(y => y.id === a.dataset.id); if (!x) return; setArchived([x], false); render(); if (inSwitcher()) tripSwitcher(true); toast(t("“{n}” dipulihkan", { n: x.name })); },
+    "arch-ended": () => { const list = S.trips.filter(x => !x.archived && tripEnded(x)); setArchived(list, true); render(); tripSwitcher(true); toast(t("{n} trip diarkibkan", { n: list.length })); },
+    "rm-trip": async () => { const x = S.trips.find(y => y.id === a.dataset.id); if (!x) return;
+      if (!a.dataset.armed) { a.dataset.armed = 1; a.classList.add("armed"); a.innerHTML = t("Padam?"); setTimeout(() => { if (a.isConnected && a.dataset.armed) { delete a.dataset.armed; a.classList.remove("armed"); tripSwitcher(x.archived); } }, 4000); return; }
+      const wasArch = x.archived; try { await removeTrip(x); } catch (er) { toast(er.message); return; } render(); tripSwitcher(wasArch); toast(t("Trip dipadam")); },
     "account": () => accountSheet(), "logout": async () => { try { await A.api("logout", {}); } catch (er) {} R.user = null; document.getElementById("layer").innerHTML = ""; S.trips = S.trips.filter(x => !x.server); if (!S.trips.length) S.trips.push(C.fromTemplate("tokyo")); S.cur = S.trips[0].id; persist(); render(); refreshAI(); toast(t("Anda telah log keluar")); },
     "sync-now": () => { pullAll(); toast(t("Menyegerak…")); },
     "share-on": async () => { try { const r = await A.api("share", { id: tr.id, on: true }); tr.server.share = r.token; persist(); renderView(); } catch (er) { toast(er.message); } },
