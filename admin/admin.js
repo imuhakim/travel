@@ -80,6 +80,7 @@ function shell() {
   $("#sidenav").hidden = false; $("#tabs").hidden = false;
 }
 function go(tab) {
+  clearInterval(S.liveT); S.liveT = null;
   S.tab = tab; history.replaceState(null, "", "#" + tab);
   document.querySelectorAll("[data-tab]").forEach(b => { b.setAttribute("aria-current", b.dataset.tab === tab); b.setAttribute("aria-selected", b.dataset.tab === tab); });
   $("#view").innerHTML = `<div class="loading"><span class="spinner"></span>Memuatkan…</div>`;
@@ -178,6 +179,41 @@ async function viewTrips() {
     async () => { await api("admin_trip", { op: "delete", id: b.dataset.del }); toast("Trip dipadam"); go("trips"); }, "Padam kekal", true));
 }
 
+
+/* ---------- kos AI langsung ---------- */
+let usdMyr = null;
+async function getUsdMyr() {
+  if (usdMyr) return usdMyr;
+  try { const j = await (await fetch("https://api.frankfurter.app/latest?from=USD&to=MYR")).json(); usdMyr = { r: j.rates.MYR, src: "ECB " + j.date }; }
+  catch (e) { usdMyr = { r: 4.3, src: "anggaran" }; }
+  return usdMyr;
+}
+const rmOf = (v, fx) => "≈ RM " + ((+v || 0) * fx.r).toLocaleString("ms-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const ago = ts => { const s = Math.max(0, Math.round(Date.now() / 1000 - ts)); return s < 60 ? s + " saat lalu" : s < 3600 ? Math.round(s / 60) + " min lalu" : s < 86400 ? Math.round(s / 3600) + " jam lalu" : fmtD(ts); };
+function liveHTML(d, fx) {
+  const u = d.usage, c = d.cfg, k = d.by_kind || {};
+  const KL = { plan: "Perancang trip", extract: "Baca dokumen", assist: "Pembantu AI" };
+  return `<div class="card live"><div class="live-h"><h3>Kos AI langsung</h3><span class="live-dot">● Live · dikemas kini ${new Date().toLocaleTimeString("ms-MY", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span></div>
+    <div class="kgrid">
+      <div class="kcard"><span>Hari ini</span><b class="num">${usd(u.today_usd)}</b><small>${rmOf(u.today_usd, fx)} · ${u.total_today} panggilan</small></div>
+      <div class="kcard"><span>Bulan ini</span><b class="num">${usd(u.month_usd)}</b><small>${rmOf(u.month_usd, fx)} · ${u.month_calls} panggilan</small></div>
+      <div class="kcard"><span>Baki had bulanan</span><b class="num">${usd(Math.max(0, c.month_usd - u.month_usd))}</b><small>daripada ${usd(c.month_usd)}</small></div>
+      ${Object.entries(KL).map(([kk, l]) => `<div class="kcard"><span>${l}</span><b class="num">${usd(k[kk]?.cost || 0)}</b><small>${k[kk]?.calls || 0} panggilan bulan ini</small></div>`).join("")}
+    </div>
+    <h4 class="sub-h">Kos ikut pengguna (bulan ini)</h4>
+    ${d.per_user.length ? `<div class="tbl-card" style="box-shadow:none;outline:0"><table class="adm"><thead><tr><th>Pengguna</th><th class="n">Hari ini</th><th class="n">Panggilan</th><th class="n">Token masuk / keluar</th><th class="n">Kos bulan ini</th><th>Terakhir</th></tr></thead><tbody>
+      ${d.per_user.map(r => `<tr><td>${r.user_id ? `<b>${esc(r.name || r.email)}</b><small>${esc(r.email || "")}</small>` : `<b>Tetamu</b><small>${esc(r.ip)}</small>`}</td>
+        <td class="n">${usd(r.cost_today)}<small>${r.calls_today} kali</small></td><td class="n">${r.ok_calls}${r.calls > r.ok_calls ? `<small>${r.calls - r.ok_calls} gagal</small>` : ""}</td>
+        <td class="n">${r.tokens_in.toLocaleString()} / ${r.tokens_out.toLocaleString()}</td><td class="n"><b>${usd(r.cost)}</b><small>${rmOf(r.cost, fx)}</small></td><td>${ago(r.last)}</td></tr>`).join("")}
+    </tbody></table></div>` : `<p class="small muted">Belum ada penggunaan bulan ini.</p>`}
+    <p class="small muted" style="margin:10px 0 0">Kos dikira daripada token sebenar setiap panggilan (Haiku 5.5: $0.10 masuk / $0.50 keluar setiap 1 juta token). Kadar RM: ${esc(fx.src)}. Jumlah rasmi rujuk console.anthropic.com.</p></div>`;
+}
+async function refreshLive() {
+  if (S.tab !== "ai" || document.hidden) return;
+  const box = $("#live"); if (!box) return;
+  try { const [d, fx] = await Promise.all([api("admin_ai_get"), getUsdMyr()]); box.innerHTML = liveHTML(d, fx); } catch (e) {}
+}
+
 /* ---------- AI ---------- */
 async function viewAI() {
   const d = await api("admin_ai_get"), c = d.cfg, u = d.usage;
@@ -190,11 +226,13 @@ async function viewAI() {
       <div class="kcard"><span>Panggilan bulan ini</span><b class="num">${u.month_calls}</b><small>hari ini ${u.total_today} / ${c.total_day}</small></div>
       <div class="kcard"><span>Model</span><b style="font-size:19px">${esc(d.models[c.model])}</b><small>$0.10 / $0.50 setiap 1J token</small></div>
     </div>
+    <div id="live" style="margin-top:14px"></div>
     <div class="two">
       <form class="card" id="aif"><h3>Tetapan</h3>
         <div class="switch"><div><b>Aktifkan AI</b><small>Kunci API ini digunakan untuk semua pengguna app.</small></div><label class="tog"><input type="checkbox" id="ai-en" ${c.enabled ? "checked" : ""}><span></span></label></div>
         <div class="switch"><div><b>Benarkan tanpa log masuk</b><small>Sesiapa yang buka app boleh guna AI, dihadkan ikut peranti/IP sehari. Jika dimatikan, hanya pengguna berdaftar.</small></div><label class="tog"><input type="checkbox" id="ai-guest" ${c.guest ? "checked" : ""}><span></span></label></div>
         <div class="switch"><div><b>Baca PDF imbasan & gambar tiket</b><small>Untuk fail yang tidak dapat dibaca secara automatik.</small></div><label class="tog"><input type="checkbox" id="ai-fx" ${c.features.extract ? "checked" : ""}><span></span></label></div>
+        <div class="switch"><div><b>Pembantu AI (Tanya AI)</b><small>Pengguna minta AI tambah aktiviti, rekod belanja, semak bajet, buat senarai bawa dan lain-lain. Perubahan perlu diterima pengguna dahulu.</small></div><label class="tog"><input type="checkbox" id="ai-fa" ${c.features.assist ? "checked" : ""}><span></span></label></div>
         <div class="switch"><div><b>Perancang trip AI</b><small>Pengguna isi destinasi, tarikh, jenis trip dan hari; AI rancang semuanya.</small></div><label class="tog"><input type="checkbox" id="ai-fp" ${c.features.plan ? "checked" : ""}><span></span></label></div>
         <div class="formgrid" style="margin-top:14px">
           <label class="f">Had pengguna berdaftar sehari<input id="ai-pu" type="number" min="0" value="${c.per_user_day}"></label>
@@ -212,9 +250,11 @@ async function viewAI() {
         <p class="small muted">Butang Uji kunci hanya mengira token dan tidak menggunakan kredit. Jika API melaporkan kredit habis atau had kadar, AI akan dijeda automatik.</p></div>
     </div>
     <div class="card" style="margin-top:14px"><h3>Penggunaan terkini</h3>${d.recent.length ? `<div class="tbl-card" style="box-shadow:none;outline:0"><table class="adm"><thead><tr><th>Masa</th><th>Pengguna</th><th>Ciri</th><th class="n">Token masuk</th><th class="n">Token keluar</th><th class="n">Kos</th><th>Status</th></tr></thead><tbody>
-      ${d.recent.map(r => `<tr><td>${fmtDT(+r.ts)}</td><td>${r.email ? esc(r.email) : `Tetamu<small>${esc(r.ip || "")}</small>`}</td><td>${r.kind === "plan" ? "Perancang trip" : "Baca dokumen"}</td><td class="n">${(+r.input_tokens).toLocaleString()}</td><td class="n">${(+r.output_tokens).toLocaleString()}</td><td class="n">${usd(r.cost_usd)}</td><td>${+r.ok ? `<span class="badge ok">OK</span>` : `<span class="badge bad">${esc(r.error)}</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">Belum ada penggunaan.</p>`}</div>`;
+      ${d.recent.map(r => `<tr><td>${fmtDT(+r.ts)}</td><td>${r.email ? esc(r.email) : `Tetamu<small>${esc(r.ip || "")}</small>`}</td><td>${({ plan: "Perancang trip", extract: "Baca dokumen", assist: "Pembantu AI" })[r.kind] || esc(r.kind)}</td><td class="n">${(+r.input_tokens).toLocaleString()}</td><td class="n">${(+r.output_tokens).toLocaleString()}</td><td class="n">${usd(r.cost_usd)}</td><td>${+r.ok ? `<span class="badge ok">OK</span>` : `<span class="badge bad">${esc(r.error)}</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">Belum ada penggunaan.</p>`}</div>`;
+  getUsdMyr().then(fx => { if ($("#live")) $("#live").innerHTML = liveHTML(d, fx); });
+  S.liveT = setInterval(refreshLive, 10000);
   $("#aif").onsubmit = async e => { e.preventDefault();
-    try { await api("admin_ai_set", { enabled: $("#ai-en").checked, guest: $("#ai-guest").checked, per_ip_day: +$("#ai-pi").value, f_extract: $("#ai-fx").checked, f_plan: $("#ai-fp").checked, per_user_day: +$("#ai-pu").value, total_day: +$("#ai-td").value, month_usd: +$("#ai-mu").value, model: $("#ai-model").value }); toast("Tetapan AI disimpan"); go("ai"); } catch (er) { toast(er.message); } };
+    try { await api("admin_ai_set", { enabled: $("#ai-en").checked, guest: $("#ai-guest").checked, per_ip_day: +$("#ai-pi").value, f_extract: $("#ai-fx").checked, f_plan: $("#ai-fp").checked, f_assist: $("#ai-fa").checked, per_user_day: +$("#ai-pu").value, total_day: +$("#ai-td").value, month_usd: +$("#ai-mu").value, model: $("#ai-model").value }); toast("Tetapan AI disimpan"); go("ai"); } catch (er) { toast(er.message); } };
   $("#kf").onsubmit = async e => { e.preventDefault(); const k = $("#ai-key").value.trim(); if (!k) return;
     try { await api("admin_ai_set", { api_key: k }); toast("Kunci disimpan"); go("ai"); } catch (er) { toast(er.message); } };
   $("#kt")?.addEventListener("click", async () => { const b = $("#kt"); b.disabled = true; b.textContent = "Menguji…";

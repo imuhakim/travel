@@ -175,7 +175,21 @@ case 'admin_ai_get': {
     need_admin(); require_once __DIR__ . '/ai_lib.php';
     $cfg = ai_cfg(); $use = ai_usage_now();
     $st = $pdo->query('SELECT a.kind, a.model, a.input_tokens, a.output_tokens, a.cost_usd, a.ok, a.error, a.ts, a.ip, a.user_id, u.email FROM ai_usage a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT 30');
-    out(['cfg' => $cfg, 'usage' => $use, 'recent' => $st->fetchAll(), 'models' => AI_MODELS]);
+    $recent = $st->fetchAll();
+    // Kos ikut pengguna (bulan ini): berdaftar ikut user_id, tetamu ikut IP
+    $day = strtotime('today'); $month = strtotime(date('Y-m-01'));
+    $st = $pdo->prepare("SELECT a.user_id, CASE WHEN a.user_id = 0 THEN a.ip ELSE '' END AS ip, MAX(u.email) AS email, MAX(u.name) AS name,
+        COUNT(*) AS calls, SUM(CASE WHEN a.ok = 1 THEN 1 ELSE 0 END) AS ok_calls, SUM(a.input_tokens) AS tin, SUM(a.output_tokens) AS tout,
+        SUM(a.cost_usd) AS cost, SUM(CASE WHEN a.ts >= ? THEN a.cost_usd ELSE 0 END) AS cost_today, SUM(CASE WHEN a.ts >= ? THEN 1 ELSE 0 END) AS calls_today, MAX(a.ts) AS last
+        FROM ai_usage a LEFT JOIN users u ON u.id = a.user_id WHERE a.ts >= ?
+        GROUP BY a.user_id, CASE WHEN a.user_id = 0 THEN a.ip ELSE '' END ORDER BY cost DESC LIMIT 100");
+    $st->execute([$day, $day, $month]);
+    $per = array_map(fn($r) => ['user_id' => (int)$r['user_id'], 'ip' => $r['ip'], 'email' => $r['email'], 'name' => $r['name'], 'calls' => (int)$r['calls'], 'ok_calls' => (int)$r['ok_calls'],
+        'tokens_in' => (int)$r['tin'], 'tokens_out' => (int)$r['tout'], 'cost' => (float)$r['cost'], 'cost_today' => (float)$r['cost_today'], 'calls_today' => (int)$r['calls_today'], 'last' => (int)$r['last']], $st->fetchAll());
+    $st = $pdo->prepare('SELECT COALESCE(SUM(cost_usd),0) FROM ai_usage WHERE ts >= ?'); $st->execute([$day]); $todayUsd = (float)$st->fetchColumn();
+    $st = $pdo->prepare('SELECT kind, COUNT(*) AS n, COALESCE(SUM(cost_usd),0) AS c FROM ai_usage WHERE ts >= ? GROUP BY kind'); $st->execute([$month]);
+    $byKind = []; foreach ($st->fetchAll() as $r) $byKind[$r['kind']] = ['calls' => (int)$r['n'], 'cost' => (float)$r['c']];
+    out(['cfg' => $cfg, 'usage' => $use + ['today_usd' => $todayUsd], 'recent' => $recent, 'per_user' => $per, 'by_kind' => $byKind, 'models' => AI_MODELS, 'server_time' => time()]);
 }
 
 case 'admin_ai_set': {
@@ -186,7 +200,7 @@ case 'admin_ai_set': {
     if (array_key_exists('guest', $b)) { set_setting('ai_guest', !empty($b['guest']) ? '1' : '0'); $changed[] = 'guest=' . (!empty($b['guest']) ? 1 : 0); }
     foreach (['per_user_day' => [0, 1000], 'total_day' => [0, 100000], 'per_ip_day' => [0, 1000]] as $k => [$lo, $hi]) if (isset($b[$k])) { set_setting('ai_' . $k, (string)max($lo, min($hi, (int)$b[$k]))); $changed[] = $k; }
     if (isset($b['month_usd'])) { set_setting('ai_month_usd', (string)max(0, min(10000, round((float)$b['month_usd'], 2)))); $changed[] = 'month_usd'; }
-    foreach (['extract', 'plan'] as $f) if (array_key_exists('f_' . $f, $b)) { set_setting('ai_f_' . $f, !empty($b['f_' . $f]) ? '1' : '0'); $changed[] = 'f_' . $f; }
+    foreach (['extract', 'plan', 'assist'] as $f) if (array_key_exists('f_' . $f, $b)) { set_setting('ai_f_' . $f, !empty($b['f_' . $f]) ? '1' : '0'); $changed[] = 'f_' . $f; }
     if (array_key_exists('api_key', $b)) {
         $key = trim((string)$b['api_key']);
         if ($key === '') { set_setting('ai_key', null); set_setting('ai_key_hint', null); $changed[] = 'key_cleared'; }

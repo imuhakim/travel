@@ -30,7 +30,7 @@ function ai_cfg(): array {
         'month_usd' => max(0.0, (float)setting('ai_month_usd', '5')),
         'guest' => setting('ai_guest', '1') === '1',
         'per_ip_day' => max(0, (int)setting('ai_per_ip_day', '3')),
-        'features' => ['extract' => setting('ai_f_extract', '1') === '1', 'plan' => setting('ai_f_plan', '1') === '1'],
+        'features' => ['extract' => setting('ai_f_extract', '1') === '1', 'plan' => setting('ai_f_plan', '1') === '1', 'assist' => setting('ai_f_assist', '1') === '1'],
     ];
 }
 function ai_usage_now(?int $uid = null, string $ip = ''): array {
@@ -141,6 +141,19 @@ function schema_extract(): array {
         'flights' => ['type' => 'array', 'items' => s_obj(['airline' => S_STR, 'no' => S_STR, 'from' => S_STR, 'to' => S_STR, 'depDate' => S_STR, 'depTime' => S_STR, 'arrDate' => S_STR, 'arrTime' => S_STR, 'pnr' => S_STR, 'seat' => S_STR, 'terminal' => S_STR, 'baggage' => S_STR])],
         'hotels' => ['type' => 'array', 'items' => s_obj(['name' => S_STR, 'checkIn' => S_STR, 'checkOut' => S_STR, 'nights' => S_INT, 'ref' => S_STR, 'total' => S_NUM, 'totalCur' => S_STR])],
         'days' => ['type' => 'array', 'items' => s_obj(['date' => S_STR, 'title' => S_STR, 'items' => ['type' => 'array', 'items' => s_obj(['time' => S_STR, 'title' => S_STR, 'place' => S_STR, 'amount' => S_NUM, 'note' => S_STR])]])],
+    ]);
+}
+function schema_assist(string $cur): array {
+    $cur = preg_match('/^[A-Z]{3}$/', $cur) ? $cur : 'MYR';
+    $types = ['add_item', 'update_item', 'remove_item', 'move_item', 'add_day', 'remove_day', 'rename_day', 'add_stay', 'add_fixed', 'add_expense', 'add_member', 'add_checklist', 'set_notes', 'set_budget', 'rename_trip'];
+    return s_obj([
+        'reply' => S_STR,
+        'actions' => ['type' => 'array', 'items' => s_obj([
+            'type' => ['type' => 'string', 'enum' => $types], 'day' => S_INT, 'id' => S_STR, 'time' => S_STR, 'title' => S_STR, 'place' => S_STR,
+            'cat' => ['type' => 'string', 'enum' => ['transport', 'food', 'ticket', 'shop', 'stay', 'other', '']],
+            'amount' => S_NUM, 'currency' => ['type' => 'string', 'enum' => array_values(array_unique([$cur, 'MYR']))], 'per' => ['type' => 'string', 'enum' => ['pax', 'group', '']],
+            'nights' => S_INT, 'date' => S_STR, 'paid_by' => S_STR, 'split' => ['type' => 'array', 'items' => S_STR], 'note' => S_STR,
+        ])],
     ]);
 }
 function schema_plan(string $cur): array {

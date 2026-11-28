@@ -55,3 +55,10 @@ table.adm{width:100%;border-collapse:collapse;font-size:13.5px}
 /* Admin tiada menu bawah: bar tab mesti kelihatan di skrin kecil */
 @media (max-width:1023px){.admin .tabs:not([hidden]){display:flex;position:sticky;top:calc(env(safe-area-inset-top,0px) + 53px);z-index:20;background:var(--bg);padding:8px 0;margin:-8px 0 14px;overflow-x:auto}}
 @media (max-width:760px){.admin .wrap{padding-bottom:40px}.admin #who{display:none}}
+.live-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.live-h h3{margin:0}
+.live-dot{font-size:12.5px;font-weight:700;color:var(--ok);display:inline-flex;align-items:center;gap:4px}
+.live-dot::first-letter{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.sub-h{margin:18px 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.live-dot::first-letter{animation:none}}
