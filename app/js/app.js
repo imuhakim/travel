@@ -1,7 +1,7 @@
-import { CATS, CURS, COUNTRIES, TEMPLATES, REGIONS, DESTS, destFull } from "./data.js?v=13";
-import * as C from "./core.js?v=13";
-import * as A from "./api.js?v=13";
-import * as Dk from "./docs.js?v=13";
+import { CATS, CURS, COUNTRIES, TEMPLATES, REGIONS, DESTS, destFull } from "./data.js?v=14";
+import * as C from "./core.js?v=14";
+import * as A from "./api.js?v=14";
+import * as Dk from "./docs.js?v=14";
 const { t, esc, uid, RM, RM2, fmtCur } = C;
 
 /* ================= state ================= */
@@ -534,6 +534,14 @@ function pendingBookings(tr) {
   tr.days.forEach((d, i) => d.items.forEach(x => { if (x.status === "none" && (x.bookEarly)) out.push({ kind: "item", x, day: i, title: x.title }); }));
   return out;
 }
+// Pautan rujukan (TikTok, Instagram, Threads…): ambil semua URL daripada teks yang ditampal
+const urlsIn = txt => [...new Set((String(txt || "").match(/https?:\/\/[^\s<>"']+/gi) || []).map(u => u.replace(/[),.;!?]+$/, "")))].slice(0, 10);
+const REF_SITES = [[/tiktok\.com/i, "TikTok", "#111"], [/instagram\.com|instagr\.am/i, "Instagram", "#C13584"], [/threads\.(net|com)/i, "Threads", "#111"], [/youtube\.com|youtu\.be/i, "YouTube", "#E62117"], [/facebook\.com|fb\.watch|fb\.com/i, "Facebook", "#1877F2"], [/(^|\.)x\.com|twitter\.com/i, "X", "#111"], [/xiaohongshu|xhslink/i, "RED", "#FF2442"], [/google\.[^/]+\/maps|maps\.app\.goo|goo\.gl\/maps/i, "Google Maps", "#1A73E8"]];
+function refLabel(u) {
+  let host = ""; try { host = new URL(u).hostname.replace(/^www\./, ""); } catch (e) { host = u.slice(0, 24); }
+  const m = REF_SITES.find(([re]) => re.test(u)); return m ? { n: m[1], c: m[2] } : { n: host, c: "var(--muted)" };
+}
+const refChips = refs => (refs || []).length ? `<span class="refs">${refs.map(u => { const l = refLabel(u); return `<a class="refchip" href="${esc(u)}" target="_blank" rel="noopener" data-stop><i style="background:${l.c}"></i>${esc(l.n)} ↗</a>`; }).join("")}</span>` : "";
 function itemHTML(tr, x, di) {
   const c = CATS[x.cat] || CATS.other, v = C.lineRM(tr, x), st = STATUS[x.status] || STATUS.none;
   const local = C.lineLocal(tr, x);
@@ -548,7 +556,7 @@ function itemHTML(tr, x, di) {
       ${x.status !== "none" ? `<span class="badge ${st[1]}">${t(st[0])}${x.ref ? " · " + esc(x.ref) : ""}</span>` : x.bookEarly ? `<span class="badge warn">${t("Tempah awal")}</span>` : ""}
       ${x.hours ? `<span class="badge">${svg(I.today, "icon")} ${esc(x.hours)}</span>` : ""}
       ${x.pay === "card" && v ? `<span class="badge">${t("Kad")}</span>` : ""}
-      ${x.note ? `· ${esc(x.note)}` : ""}</span></span>
+      ${x.note ? `· ${esc(x.note)}` : ""}${refChips(x.refs)}</span></span>
     <span class="amt num">${v ? RM(v) : `<span class="free">${t("Percuma")}</span>`}${v ? `<small>${x.cur === "MYR" && x.per !== "pax" ? "" : fmtCur(x.amount, x.cur) + (x.per === "pax" ? " × " + C.pax(tr) + " " + t("org") : "")}${childNote}</small>` : ""}</span></li>`;
 }
 function hopHTML(a, b) { const d = C.km(a, b); if (d == null || d < 0.05) return ""; return `<li class="hop" aria-hidden="true">${d < 1 ? Math.round(d * 1000) + " m" : d.toFixed(1) + " km"} · ${C.travelHint(d)}</li>`; }
@@ -1066,13 +1074,15 @@ function editItem(di, id) {
       <label class="chk" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="e-early" ${x.bookEarly ? "checked" : ""}>${t("Perlu tempah awal")}</label>
     </div></details>
     <label class="f full">${t("Nota")}<input id="e-note" value="${esc(x.note)}" placeholder="${t("cth. Tempah online")}"></label>
+    <label class="f full">${t("Pautan rujukan (TikTok, Instagram, Threads…)")}<textarea id="e-refs" rows="2" inputmode="url" placeholder="${t("Tampal pautan di sini. Satu pautan satu baris.")}">${esc((x.refs || []).join("\n"))}</textarea>
+      <span class="refpaste"><button type="button" class="btn sm" id="e-refpaste">${svg(I.copy)}${t("Tampal pautan")}</button><small>${t("Simpan tips dari media sosial supaya senang dirujuk nanti.")}</small></span><span id="e-refprev">${refChips(x.refs)}</span></label>
     <div class="f full">${t("Gambar")}<div class="imgpick"><img id="e-imgprev" alt="" ${x.img ? `src="${esc(x.img)}"` : "hidden"}><div style="display:flex;gap:6px;flex-wrap:wrap"><label class="btn sm">${svg(I.clip)}${t("Muat naik")}<input type="file" id="e-imgfile" accept="image/*" hidden></label><button type="button" class="btn sm" id="e-imgwiki">${svg(I.globe)}${t("Cari automatik")}</button><button type="button" class="btn sm ghost danger" id="e-imgdel" ${x.img ? "" : "hidden"}>${t("Buang")}</button></div></div></div>
     ${id ? `<div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="e-dupe">${svg(I.copy)}${t("Salin aktiviti")}</button><a class="btn sm" href="${navTo(x)}" target="_blank" rel="noopener">${svg(I.nav)}${t("Navigasi")}</a></div>` : ""}
   </div>`;
   const f = sheet(id ? t("Ubah aktiviti") : t("Aktiviti baru · Hari {n}", { n: di + 1 }), body, f => {
     Object.assign(x, { title: v$(f, "#e-title").value.trim(), time: v$(f, "#e-time").value, place: v$(f, "#e-place").value.trim(), lat: hold.lat, lng: hold.lng, cat: v$(f, "#e-cat").dataset.val,
       amount: +v$(f, "#e-amt").value || 0, amountChild: v$(f, "#e-child").value === "" ? "" : +v$(f, "#e-child").value, cur: v$(f, "#e-cur").dataset.val, per: v$(f, "#e-per").dataset.val, pay: v$(f, "#e-pay").dataset.val,
-      status: v$(f, "#e-status").dataset.val, ref: v$(f, "#e-ref").value.trim(), link: v$(f, "#e-link").value.trim(), hours: v$(f, "#e-hours").value.trim(), bookEarly: v$(f, "#e-early").checked, note: v$(f, "#e-note").value.trim(), img: hold.img || "" });
+      status: v$(f, "#e-status").dataset.val, ref: v$(f, "#e-ref").value.trim(), link: v$(f, "#e-link").value.trim(), hours: v$(f, "#e-hours").value.trim(), bookEarly: v$(f, "#e-early").checked, note: v$(f, "#e-note").value.trim(), img: hold.img || "", refs: urlsIn(v$(f, "#e-refs").value) });
     const nd = +v$(f, "#e-day").value;
     if (id && nd !== di) { d.items = d.items.filter(i => i.id !== id); }
     if (!id || nd !== di) insertByTime(tr.days[nd].items, x);
@@ -1080,6 +1090,14 @@ function editItem(di, id) {
   }, id ? () => { d.items = d.items.filter(i => i.id !== id); } : null);
   bindGeo(f, tr, hold); f.addEventListener("input", () => convLine(f, tr)); convLine(f, tr);
   hold.img = x.img || "";
+  const rta = v$(f, "#e-refs"), rpv = v$(f, "#e-refprev"), drawRefs = () => { rpv.innerHTML = refChips(urlsIn(rta.value)); };
+  rta.addEventListener("input", drawRefs);
+  v$(f, "#e-refpaste").onclick = async () => {
+    try { const txt = await navigator.clipboard.readText(); const u = urlsIn(txt);
+      if (!u.length) { toast(t("Tiada pautan dalam clipboard. Salin pautan dahulu.")); return; }
+      rta.value = urlsIn(rta.value + "\n" + u.join("\n")).join("\n"); drawRefs(); toast(t("Pautan ditambah"));
+    } catch (e) { rta.focus(); toast(t("Tekan lama dalam kotak dan pilih Tampal.")); }
+  };
   const prev = v$(f, "#e-imgprev"), del = v$(f, "#e-imgdel"), setImg = u => { hold.img = u; prev.hidden = !u; del.hidden = !u; if (u) prev.src = u; else prev.removeAttribute("src"); };
   v$(f, "#e-imgfile").onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { setImg(await Dk.shrinkImage(fl)); } catch (er) { toast(t("Gambar tidak dapat dibaca.")); } };
   v$(f, "#e-imgwiki").onclick = async () => { const q = (v$(f, "#e-place").value || v$(f, "#e-title").value).trim(); if (!q) return; const u = await Dk.wikiThumb(q + (tr.dest ? " " + tr.dest.split(",")[0] : "")) || await Dk.wikiThumb(q); if (u) setImg(u); else toast(t("Tiada gambar dijumpai. Cuba muat naik sendiri.")); };

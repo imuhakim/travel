@@ -1,11 +1,11 @@
-import { CURS, COUNTRIES, TEMPLATES, CHECK_BASE, PACK } from "./data.js?v=13";
+import { CURS, COUNTRIES, TEMPLATES, CHECK_BASE, PACK } from "./data.js?v=14";
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 export const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- i18n: kunci = teks BM ---------- */
-import { EN } from "./i18n.js?v=13";
+import { EN } from "./i18n.js?v=14";
 let LANG = "ms";
 export const setLang = l => { LANG = l === "en" ? "en" : "ms"; document.documentElement.lang = LANG; };
 export const getLang = () => LANG;
@@ -100,7 +100,7 @@ export function travelHint(d) { // anggaran kasar
 }
 
 /* ---------- trip ---------- */
-export function newItem(o = {}) { return Object.assign({ id: uid(), time: "", title: "", place: "", lat: null, lng: null, cat: "ticket", amount: 0, amountChild: "", cur: "MYR", per: "pax", pay: "cash", status: "none", ref: "", link: "", hours: "", bookEarly: false, note: "" }, o); }
+export function newItem(o = {}) { return Object.assign({ id: uid(), time: "", title: "", place: "", lat: null, lng: null, cat: "ticket", amount: 0, amountChild: "", cur: "MYR", per: "pax", pay: "cash", status: "none", ref: "", link: "", hours: "", bookEarly: false, note: "", refs: [] }, o); }
 export function checklistFor(t, weather) {
   const L = []; const add = (g, text) => L.push({ id: uid(), g, text, done: false });
   CHECK_BASE.forEach(([g, x]) => add(g, x));

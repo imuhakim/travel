@@ -1,6 +1,6 @@
 // Service worker: app boleh dibuka tanpa internet. API sendiri tidak di-cache.
-const V = "jk-v13";
-const SHELL = ["./", "index.html", "css/app.css?v=13", "js/app.js?v=13", "js/core.js?v=13", "js/data.js?v=13", "js/api.js?v=13", "js/i18n.js?v=13", "js/docs.js?v=13", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png"];
+const V = "jk-v14";
+const SHELL = ["./", "index.html", "css/app.css?v=14", "js/app.js?v=14", "js/core.js?v=14", "js/data.js?v=14", "js/api.js?v=14", "js/i18n.js?v=14", "js/docs.js?v=14", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
